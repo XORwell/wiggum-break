@@ -536,7 +536,7 @@ new_project "$TMP/p5"
 prompt_hook S5 "/ralph-loop:ralph-loop x"
 ralph_state S5
 expect "3e other session" "$(stop_hook OTHER a; stop_hook OTHER b)" ""
-expect "3e nothing recorded" "$(jq -r 'select(.type=="loop.iteration")' "$(jq -r .log .claude/wiggum/current)" | wc -l)" "0"
+expect "3e nothing recorded" "$(jq -r 'select(.type=="loop.iteration")' "$(jq -r .log .claude/wiggum/current)" | wc -l | tr -d ' ')" "0"
 
 # 3f cancel closes the log; off mode does nothing
 prompt_hook S5 "/ralph-loop:cancel-ralph"
