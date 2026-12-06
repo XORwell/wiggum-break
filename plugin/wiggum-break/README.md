@@ -42,6 +42,25 @@ loop cannot switch the guard off or change its check, and the commands add
 nothing to the context. The plugin calls no model and uses no tokens; only
 the optional handover asks the agent for one more turn.
 
+That rests on two things: the hooks print nothing into the session, and a
+command with this mark is not described to the model. It was measured when
+the plugin had five commands: a one-word session had the same number of
+input tokens with and without the plugin, and 209 more with a copy whose
+commands the model could call. The commands added since carry the same
+mark; the measurement was not repeated for them.
+
+`claude plugin details wiggum-break@wiggum-break` shows another number,
+about 224 "always-on" tokens: it lists 20 to 30 for the description of each
+command, as if the model could call it. To see what a request carries on
+your machine, compare the input tokens (`usage` in the output, cached ones
+included) of two one-word sessions:
+
+```bash
+claude -p 'Reply with OK.' --output-format json --setting-sources project
+claude -p 'Reply with OK.' --output-format json --setting-sources project \
+  --plugin-dir /path/to/wiggum-break/plugin/wiggum-break
+```
+
 Every loop is recorded in `.claude/wiggum/<loop id>.jsonl`, one event per
 line (iteration, workspace hash, check result, break). The format is that of
 the event store of ArcheFlow, a separate tool that Wiggum does not need.
@@ -292,8 +311,10 @@ outputs are compared. `.claude/` is ignored when the working tree is hashed.
   with macOS (3.2) is enough, and where `sha256sum`, `timeout` or a GNU
   `date` and `sed` are missing the hooks use `shasum` and `perl` and give
   the same hashes. The tests run on Linux, also with these replacements
-  forced (`WIGGUM_NO_GNU=1`) and under bash 3.2. They have not yet run on
-  a Mac; the workflow `.github/workflows/macos.yml` is there for that. If the `wiggum` binary (0.6 or
+  forced (`WIGGUM_NO_GNU=1`) and under bash 3.2, and on a Mac runner of
+  GitHub (`macos-latest`) through the workflow
+  `.github/workflows/macos.yml`, which is started by hand or by a pull
+  request. If the `wiggum` binary (0.6 or
   later, from the repository's `cli/`) is on the PATH or named in
   `WIGGUM_BIN`, it runs the hooks and the status instead; it passes the same
   tests, and the loop log names it (`evaluator` in `run.start`).
