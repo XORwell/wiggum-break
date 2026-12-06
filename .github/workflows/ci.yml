@@ -1,0 +1,42 @@
+# The tests on Linux: the suite with the bash hooks alone and with the Rust
+# binary, the binary's unit tests, rustfmt and clippy. No model calls. The sections of
+# the suite that need ArcheFlow are skipped where it is not installed.
+name: ci
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Tools
+        run: |
+          command -v jq >/dev/null || sudo apt-get install -y jq
+          bash --version | head -1
+          jq --version; git --version; cargo --version
+      - name: Syntax of the scripts
+        run: |
+          bash -n plugin/wiggum-break/scripts/wiggum.sh
+          bash -n tests/run-tests.sh
+          # The study scripts are not part of the public snapshot.
+          if [ -f remedy_report.py ]; then
+            python3 -m py_compile maturity_report.py extensions_report.py remedy_report.py local_agent.py
+            python3 remedy_report.py --results data/runs/remedy.jsonl --tex paper/sec-remedy.tex >/dev/null
+          fi
+      - name: Bash hooks
+        run: WIGGUM_BIN= bash tests/run-tests.sh
+      - name: Binary, unit tests, rustfmt, clippy
+        run: |
+          cd cli
+          cargo fmt --check
+          cargo build --release
+          cargo test --release
+          cargo clippy --release --all-targets -- -D warnings
+      - name: Bash hooks and binary
+        run: bash tests/run-tests.sh

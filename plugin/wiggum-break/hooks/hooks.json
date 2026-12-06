@@ -1,0 +1,11 @@
+{
+  "description": "Wiggum Break: records every Ralph iteration and ends the loop when it stops making progress",
+  "hooks": {
+    "UserPromptSubmit": [
+      { "hooks": [ { "type": "command", "command": "bash \"${CLAUDE_PLUGIN_ROOT}/scripts/wiggum.sh\" prompt", "timeout": 600 } ] }
+    ],
+    "Stop": [
+      { "hooks": [ { "type": "command", "command": "bash \"${CLAUDE_PLUGIN_ROOT}/scripts/wiggum.sh\" stop", "timeout": 600 } ] }
+    ]
+  }
+}

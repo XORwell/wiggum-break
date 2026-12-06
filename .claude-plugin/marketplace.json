@@ -1,0 +1,12 @@
+{
+  "name": "wiggum-break",
+  "owner": { "name": "Christian Nennemann" },
+  "plugins": [
+    {
+      "name": "wiggum-break",
+      "source": "./plugin/wiggum-break",
+      "description": "Ends a Ralph loop (ralph-loop plugin) that no longer makes progress",
+      "version": "0.1.0"
+    }
+  ]
+}

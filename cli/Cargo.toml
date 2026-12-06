@@ -1,0 +1,25 @@
+[package]
+name = "wiggum"
+version = "0.6.0"
+edition = "2021"
+rust-version = "1.87"
+license = "MIT"
+description = "Wiggum Break: ends an agent loop that no longer makes progress"
+repository = "https://github.com/XORwell/wiggum-break"
+publish = false
+
+[[bin]]
+name = "wiggum"
+path = "src/main.rs"
+
+[dependencies]
+regex = "1"
+sha2 = "0.10"
+# preserve_order: the verdict keeps the key order of eval.jq, so the two
+# outputs can be compared byte for byte.
+serde_json = { version = "1", features = ["preserve_order"] }
+
+[profile.release]
+lto = true
+codegen-units = 1
+strip = true

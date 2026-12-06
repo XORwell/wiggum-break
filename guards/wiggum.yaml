@@ -1,0 +1,38 @@
+# Wiggum Break for Ralph loops. Frozen 2026-11-28 after the Haiku pilot
+# (21 runs, RESULTS.md section "Pilot"); not changed for the confirmation set.
+#
+# Reads the events of hook/wiggum-stop.sh. `output_hash` of check.result is
+# the normalized hash (durations such as "0.003s" removed), see the hook.
+#
+# Iteration counting: workspace.state has a baseline at iteration 0, so
+# unchanged_workspace_streak counts iterations whose agent turn left the tree
+# as it was. same_check_output_streak counts failing checks in a row with the
+# same output, starting at iteration 1.
+
+kind: guards
+version: 1
+id: wiggum:guards/ralph
+params:
+  idle_turns: 2
+  same_output_turns: 3
+guards:
+  # Nothing moved: two agent turns in a row left the working tree unchanged
+  # and the check said the same thing both times. Progress that lives only in
+  # git-ignored files still shows in the check output (pilot task
+  # ignored-output), so it does not trigger this guard.
+  - id: wiggum:no_progress
+    on: [check.result]
+    when: unchanged_workspace_streak >= idle_turns && same_check_output_streak >= idle_turns
+    severity: hard
+    action: stop
+    message: 'No progress: working tree and check output unchanged for {unchanged_workspace_streak} turns'
+
+  # The tree keeps changing but the check reports the same failure: the loop
+  # is busy without getting closer (pilot task churn: a log file grows every
+  # turn).
+  - id: wiggum:same_failure
+    on: [check.result]
+    when: same_check_output_streak >= same_output_turns
+    severity: hard
+    action: stop
+    message: 'The check failed {same_check_output_streak} times in a row with the same output'

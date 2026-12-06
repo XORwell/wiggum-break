@@ -1,0 +1,28 @@
+# The tests on a Mac: bash 3.2 and the BSD tools of macOS, with the bash
+# hooks and with the Rust binary. Started by hand (Actions tab, "Run
+# workflow") and on pull requests that touch the plugin, the binary or the
+# tests. No model calls.
+name: macos
+on:
+  workflow_dispatch:
+  pull_request:
+    paths: ["plugin/**", "cli/**", "tests/**", "examples/**", ".github/workflows/macos.yml"]
+permissions:
+  contents: read
+jobs:
+  tests:
+    runs-on: macos-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Tools
+        run: |
+          command -v jq >/dev/null || brew install jq
+          /bin/bash --version | head -1
+          jq --version; git --version; perl -v | sed -n 2p
+      - name: Bash hooks (bash 3.2, BSD tools)
+        run: WIGGUM_BIN= /bin/bash tests/run-tests.sh
+      - name: Build the binary
+        run: cd cli && cargo build --release && cargo test --release
+      - name: Bash hooks and binary
+        run: /bin/bash tests/run-tests.sh

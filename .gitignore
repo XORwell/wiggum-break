@@ -1,0 +1,13 @@
+results/
+results-invalid/
+__pycache__/
+*.aux
+*.log
+*.out
+cli/target/
+results-r2/
+results-r3/
+results-remedy/
+cli/target-loop/
+round4-work/
+results-r4*/
