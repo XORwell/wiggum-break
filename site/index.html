@@ -1,0 +1,359 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<title>wiggum-break: end a Ralph loop that has stopped making progress</title>
+<meta name="description" content="A companion plugin and CLI for Ralph loops in Claude Code. After every iteration it runs your check and hashes the working tree, and ends the loop when neither moves.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<header>
+  <nav class="top" aria-label="Sections">
+    <a class="name" href="#top">wiggum-break</a>
+    <ul>
+      <li><a href="#problem">The problem</a></li>
+      <li><a href="#why">Why add it</a></li>
+      <li><a href="#decision">How it decides</a></li>
+      <li><a href="#install">Install and use</a></li>
+      <li><a href="#measured">Measured</a></li>
+      <li><a href="#limits">Limits</a></li>
+      <li><a href="#licence">Licence</a></li>
+    </ul>
+  </nav>
+
+  <div class="hero" id="top">
+    <div>
+      <h1>Stop the loop that stopped moving.</h1>
+      <p class="lede">wiggum-break watches a Ralph loop in Claude Code. After every iteration it runs your check command and hashes the working tree. When neither has changed, it ends the loop and writes down where it stood.</p>
+      <p class="actions">
+        <a class="btn primary" href="#install">Install the plugin</a>
+        <a class="btn" href="#decision">See how it decides</a>
+      </p>
+    </div>
+
+    <figure class="tape">
+      <table>
+        <thead>
+          <tr><th scope="col">turn</th><th scope="col">working tree</th><th scope="col">check output</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>0</td><td class="still">baseline</td><td>FAILED (failures=2)</td></tr>
+          <tr><td>1</td><td class="moved">changed</td><td class="moved">FAILED (failures=1)</td></tr>
+          <tr><td>2</td><td class="still">unchanged</td><td class="still">FAILED (failures=1)</td></tr>
+          <tr><td>3</td><td class="still">unchanged</td><td class="still">FAILED (failures=1)</td></tr>
+        </tbody>
+      </table>
+      <p class="brk"><b>wiggum:no_progress</b>No progress: working tree and check output unchanged for 2 turns</p>
+      <figcaption>An illustration of the rule, not a recorded run.</figcaption>
+    </figure>
+  </div>
+  <div class="hazard" aria-hidden="true"></div>
+</header>
+
+<main id="main">
+
+<section id="problem" aria-labelledby="h-problem">
+  <h2 id="h-problem">A loop has no idea it is stuck</h2>
+  <div class="body">
+    <p class="big">A Ralph loop sends the agent the same prompt again every time it finishes a turn. It ends when the agent writes its completion promise, or when the iteration limit is reached.</p>
+    <p>That is the whole point of the technique, and it is fine for as long as each turn gets a little closer. It goes wrong when the task cannot be finished from inside the loop, for example because a credential is missing or because the next step is a decision only a person can make. The agent says so. The loop prompts it again. The agent says so again.</p>
+    <p>The only brake a plain loop has is the iteration limit, and it cannot tell the two cases apart. Set low, it ends loops that were still working. Set high, a stuck loop runs all the way to it.</p>
+    <p>wiggum-break adds a second brake that looks at what happened in each turn instead of counting turns.</p>
+  </div>
+</section>
+
+<section id="why" aria-labelledby="h-why">
+  <h2 id="h-why">Why ralph-loop alone is not enough</h2>
+  <div class="body">
+    <p class="big">ralph-loop knows two ways to end: the agent writes the completion promise, or the iteration limit is reached. Neither looks at the work. wiggum-break does not replace them. It runs next to the unmodified plugin and adds the part that is missing.</p>
+
+    <div class="cmp" role="table" aria-label="ralph-loop alone compared with ralph-loop plus wiggum-break">
+      <div class="cmp-head" role="row">
+        <span role="columnheader">Question</span>
+        <span role="columnheader">ralph-loop alone</span>
+        <span role="columnheader">with wiggum-break</span>
+      </div>
+      <div class="cmp-row" role="row">
+        <h3 role="rowheader">When does a stuck loop end?</h3>
+        <p role="cell" data-col="ralph-loop alone">At the iteration limit, however long ago the last useful turn was.</p>
+        <p role="cell" data-col="with wiggum-break">After 2 turns in which neither the working tree nor the check output changed, or after the same failure 3 times in a row.</p>
+      </div>
+      <div class="cmp-row" role="row">
+        <h3 role="rowheader">Which limit is the right one?</h3>
+        <p role="cell" data-col="ralph-loop alone">One number for every task. Low ends loops that were still working, high pays for every stuck one up to the limit.</p>
+        <p role="cell" data-col="with wiggum-break">The limit stays as a backstop and can be generous, because a loop that stands still ends before it gets there.</p>
+      </div>
+      <div class="cmp-row" role="row">
+        <h3 role="rowheader">Is “done” checked?</h3>
+        <p role="cell" data-col="ralph-loop alone">No. The promise is text the agent writes. The loop ends on it whether or not your tests pass.</p>
+        <p role="cell" data-col="with wiggum-break">Your check command runs after every turn. A promise with a failing check is flagged, and with <code>stop-on-pass</code> the check itself ends the loop.</p>
+      </div>
+      <div class="cmp-row" role="row">
+        <h3 role="rowheader">Can the agent quietly change the tests?</h3>
+        <p role="cell" data-col="ralph-loop alone">Nothing prevents it. A loop can reach “passing” by editing what it is measured against.</p>
+        <p role="cell" data-col="with wiggum-break">With <code>protect</code>, a change to the paths you name breaks the loop, even when the check passes.</p>
+      </div>
+      <div class="cmp-row" role="row">
+        <h3 role="rowheader">What is left after a stop?</h3>
+        <p role="cell" data-col="ralph-loop alone">The transcript. Whoever takes over reads it to find out where things stood.</p>
+        <p role="cell" data-col="with wiggum-break">A break record with the rule that fired, the last check output, the last message, the changed files and the diff. Optionally one handover turn, or a command of yours.</p>
+      </div>
+      <div class="cmp-row" role="row">
+        <h3 role="rowheader">Can you see what it would do first?</h3>
+        <p role="cell" data-col="ralph-loop alone">Not applicable.</p>
+        <p role="cell" data-col="with wiggum-break">Shadow mode logs every decision and ends nothing, so you can compare it with loops you already run.</p>
+      </div>
+    </div>
+
+    <p>None of this costs model tokens. The hooks are scripts, they call no model and write nothing into the session.</p>
+  </div>
+</section>
+
+<section id="decision" aria-labelledby="h-decision">
+  <h2 id="h-decision">How the stop decision works</h2>
+  <div class="body">
+    <p class="big">Two observations per iteration, two rules. No model is asked; the hooks are scripts.</p>
+
+    <figure class="diagram">
+      <svg class="wide" viewBox="0 0 960 350" role="img" aria-labelledby="dw-t dw-d">
+        <title id="dw-t">The loop with wiggum-break</title>
+        <desc id="dw-d">After each agent turn, wiggum-break runs the check command and hashes the working tree. If no rule fires, the loop runs its next turn. If the tree and check output are unchanged for two turns, or the same failing output appears three times, the loop is broken; a break record is written, the on_break command runs, and an optional handover turn follows.</desc>
+        <defs>
+          <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="d-head" d="M0 0 10 5 0 10z"/></marker>
+          <marker id="ahr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="d-brk-head" d="M0 0 10 5 0 10z"/></marker>
+        </defs>
+        <path class="d-loop" d="M655 120 V52 H115 V146" marker-end="url(#ah)"/>
+        <text class="d-m" x="385" y="38" text-anchor="middle">no rule fires: the loop runs its next turn</text>
+
+        <rect class="d-box" x="20" y="150" width="190" height="110" rx="4"/>
+        <text class="d-h" x="38" y="188">Agent turn</text>
+        <text class="d-t" x="38" y="216">ralph-loop sends</text>
+        <text class="d-t" x="38" y="237">the prompt again</text>
+
+        <path class="d-line" d="M210 205 H261" marker-end="url(#ah)"/>
+
+        <rect class="d-box" x="265" y="150" width="215" height="110" rx="4"/>
+        <text class="d-h" x="283" y="188">After the turn</text>
+        <text class="d-t" x="283" y="216">run your check command</text>
+        <text class="d-t" x="283" y="237">hash the working tree</text>
+
+        <path class="d-line" d="M480 205 H531" marker-end="url(#ah)"/>
+
+        <rect class="d-guard" x="535" y="120" width="240" height="170" rx="4"/>
+        <text class="d-h d-on-guard" x="553" y="158">Has anything moved?</text>
+        <text class="d-t d-on-guard" x="553" y="190">Tree and check output</text>
+        <text class="d-t d-on-guard" x="553" y="211">unchanged for 2 turns,</text>
+        <text class="d-t d-on-guard" x="553" y="240">or the same failing</text>
+        <text class="d-t d-on-guard" x="553" y="261">output 3 times in a row</text>
+
+        <path class="d-line d-brk" d="M775 205 H825" marker-end="url(#ahr)"/>
+
+        <polygon class="d-stop" points="862.2,150 907.8,150 940,182.2 940,227.8 907.8,260 862.2,260 830,227.8 830,182.2"/>
+        <text class="d-stop-t" x="885" y="214" text-anchor="middle">Break</text>
+
+        <text class="d-m" x="940" y="318" text-anchor="end">Then: a break record is written, your on_break command runs,</text>
+        <text class="d-m" x="940" y="338" text-anchor="end">and the agent can get one handover turn.</text>
+      </svg>
+
+      <svg class="tall" viewBox="0 0 340 700" role="img" aria-labelledby="dt-t dt-d">
+        <title id="dt-t">The loop with wiggum-break</title>
+        <desc id="dt-d">After each agent turn, wiggum-break runs the check command and hashes the working tree. If no rule fires, the loop runs its next turn. If the tree and check output are unchanged for two turns, or the same failing output appears three times, the loop is broken; a break record is written, the on_break command runs, and an optional handover turn follows.</desc>
+        <defs>
+          <marker id="ah2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="d-head" d="M0 0 10 5 0 10z"/></marker>
+          <marker id="ahr2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="d-brk-head" d="M0 0 10 5 0 10z"/></marker>
+        </defs>
+        <path class="d-loop" d="M60 385 H28 V65 H56" marker-end="url(#ah2)"/>
+        <text class="d-m" transform="translate(18 225) rotate(-90)" text-anchor="middle">no rule fires: next turn</text>
+
+        <rect class="d-box" x="60" y="20" width="262" height="92" rx="4"/>
+        <text class="d-h" x="78" y="56">Agent turn</text>
+        <text class="d-t" x="78" y="84">ralph-loop sends the prompt again</text>
+
+        <path class="d-line" d="M191 112 V144" marker-end="url(#ah2)"/>
+
+        <rect class="d-box" x="60" y="148" width="262" height="112" rx="4"/>
+        <text class="d-h" x="78" y="184">After the turn</text>
+        <text class="d-t" x="78" y="212">run your check command</text>
+        <text class="d-t" x="78" y="234">hash the working tree</text>
+
+        <path class="d-line" d="M191 260 V292" marker-end="url(#ah2)"/>
+
+        <rect class="d-guard" x="60" y="296" width="262" height="176" rx="4"/>
+        <text class="d-h d-on-guard" x="78" y="334">Has anything moved?</text>
+        <text class="d-t d-on-guard" x="78" y="366">Tree and check output</text>
+        <text class="d-t d-on-guard" x="78" y="388">unchanged for 2 turns,</text>
+        <text class="d-t d-on-guard" x="78" y="418">or the same failing</text>
+        <text class="d-t d-on-guard" x="78" y="440">output 3 times in a row</text>
+
+        <path class="d-line d-brk" d="M191 472 V504" marker-end="url(#ahr2)"/>
+
+        <polygon class="d-stop" points="168.2,508 213.8,508 246,540.2 246,585.8 213.8,618 168.2,618 136,585.8 136,540.2"/>
+        <text class="d-stop-t" x="191" y="572" text-anchor="middle">Break</text>
+
+        <text class="d-m" x="191" y="650" text-anchor="middle">Then: a break record, your on_break</text>
+        <text class="d-m" x="191" y="670" text-anchor="middle">command, and one optional handover turn.</text>
+      </svg>
+      <figcaption>The loop itself stays ralph-loop's. wiggum-break only adds the yellow step and the exit on the right.</figcaption>
+    </figure>
+
+    <div class="rules">
+      <div class="rule">
+        <h3>No progress</h3>
+        <p class="id">wiggum:no_progress</p>
+        <p>The working tree and the check output both stayed the same for 2 turns in a row. Nothing was written and the check has nothing new to say.</p>
+      </div>
+      <div class="rule">
+        <h3>Same failure</h3>
+        <p class="id">wiggum:same_failure</p>
+        <p>The check failed with the same output 3 times in a row, even though files keep changing. The loop is busy without getting closer.</p>
+      </div>
+    </div>
+
+    <h3>What counts as “the same”</h3>
+    <ul>
+      <li>Durations in the check output, such as <code>Ran 4 tests in 0.003s</code>, are removed before outputs are compared.</li>
+      <li>The working tree is hashed through git. The <code>.claude/</code> folder, where wiggum-break keeps its own files, is left out.</li>
+      <li>Both rules need the check. Without a check command the loop is recorded and never broken.</li>
+      <li>The thresholds are settings: <code>idle_turns</code> (default 2) and <code>same_output_turns</code> (default 3).</li>
+    </ul>
+
+    <h3>What a break leaves behind</h3>
+    <p>Every break writes a record next to the loop log, <code>.claude/wiggum/&lt;loop id&gt;.break.json</code>: the rule that fired and its message, the last check (command, exit code, end of the output), the end of the agent's last message, the changed files and a diff. It is meant for whoever takes over, person or program, so they do not have to read the transcript.</p>
+    <p>Two things can follow a break. An <code>on_break</code> command of yours runs with the record on standard input, for a notification, a webhook or a ticket. And with <code>on_break_action: handoff</code> the agent gets one more turn, outside the loop, to write a handover.</p>
+
+    <h3>Rules you can switch on</h3>
+    <p>These are off by default and should be treated as experimental. Each takes a threshold in turns.</p>
+    <dl class="grid">
+      <dt>cycle</dt><dd>Tree and check output went back to an earlier state (A, B, A, B).</dd>
+      <dt>output_cycle</dt><dd>The check output alone went back to an earlier one. Needs the <code>wiggum</code> binary.</dd>
+      <dt>no_count_gain</dt><dd>The number of passing tests (unittest, pytest, jest) has not risen.</dd>
+      <dt>asks_human</dt><dd>The agent ended several turns in a row with a question or a request for a decision.</dd>
+      <dt>same_message</dt><dd>The agent gave the same answer several turns in a row, numbers and hashes ignored.</dd>
+    </dl>
+    <p>Three more settings change what ends a loop: <code>stop_on_pass</code> ends it as done when the check passes, so the check and not the promise is the finish line. <code>protect</code> names files the agent must leave alone, such as the tests; a change to them breaks the loop even if the check passes. <code>terse_check: skip</code> is for a check that prints a single word.</p>
+  </div>
+</section>
+
+<section id="install" aria-labelledby="h-install">
+  <h2 id="h-install">Install and use</h2>
+  <div class="body">
+    <p>You need Claude Code with the <code>ralph-loop</code> plugin from Anthropic's official plugin marketplace, a project that is a git working tree, and <code>bash</code>, <code>git</code>, <code>jq</code> and <code>perl</code> on Linux or macOS.</p>
+
+    <ol class="steps">
+      <li>
+        <h3>Add the plugin</h3>
+        <p>In Claude Code, add this repository as a marketplace and install from it:</p>
+<pre><code>/plugin marketplace add XORwell/wiggum-break
+/plugin install wiggum-break@wiggum-break</code></pre>
+        <p>Or clone the repository and point Claude Code at the plugin folder for one session:</p>
+<pre><code>git clone https://github.com/XORwell/wiggum-break
+claude --plugin-dir wiggum-break/plugin/wiggum-break</code></pre>
+      </li>
+      <li>
+        <h3>Tell it your check</h3>
+        <p>The check is a command that exits 0 exactly when the task is done. It should run in seconds, because it runs once before the loop and once after every iteration.</p>
+<pre><code>/wiggum-break:check python3 -m pytest -q</code></pre>
+      </li>
+      <li>
+        <h3>Watch first, in shadow mode</h3>
+        <p>In shadow mode wiggum-break records what it would have done and lets the loop run. Look at a few of your own loops before you let it act.</p>
+<pre><code>/wiggum-break:mode shadow
+/wiggum-break:doctor     <span class="c"># can this check be judged at all?</span></code></pre>
+      </li>
+      <li>
+        <h3>Start the loop as usual</h3>
+<pre><code>/ralph-loop:ralph-loop Fix the failing tests --completion-promise DONE --max-iterations 20
+/wiggum-break:status     <span class="c"># iterations, check results, the break if there was one</span></code></pre>
+        <p>When you are satisfied, <code>/wiggum-break:mode enforce</code> lets it end stuck loops. Enforce is the default.</p>
+      </li>
+    </ol>
+
+    <h3>Commands</h3>
+    <p>Only you can call them. An agent inside a loop cannot switch the guard off or change its check through a command.</p>
+    <dl class="grid">
+      <dt>/wiggum-break:check CMD</dt><dd>Set the check. Saved in <code>.claude/wiggum.json</code>.</dd>
+      <dt>/wiggum-break:mode</dt><dd><code>enforce</code> ends stuck loops, <code>shadow</code> only records, <code>off</code> does nothing.</dd>
+      <dt>/wiggum-break:status</dt><dd>Iterations, check results, warnings and the break of the last loop.</dd>
+      <dt>/wiggum-break:doctor</dt><dd>Check the setup before a loop runs. Needs the binary.</dd>
+      <dt>/wiggum-break:on-break CMD</dt><dd>A command to run when a loop is broken.</dd>
+      <dt>/wiggum-break:on-break-action</dt><dd><code>stop</code> ends the turn, <code>handoff</code> gives the agent one handover turn.</dd>
+      <dt>/wiggum-break:stop-on-pass</dt><dd>End the loop when the check passes.</dd>
+      <dt>/wiggum-break:protect PATHSPEC</dt><dd>Files the agent must not change, for example <code>tests/</code>.</dd>
+      <dt>/wiggum-break:terse-check</dt><dd><code>skip</code> for a check that prints one word.</dd>
+    </dl>
+    <p>Settings live in <code>.claude/wiggum.json</code>; each has a <code>WIGGUM_*</code> environment variable that overrides it. Every loop is logged to <code>.claude/wiggum/&lt;loop id&gt;.jsonl</code>, one event per line.</p>
+
+    <h3>The <code>wiggum</code> binary, and loops that are not ralph-loop</h3>
+    <p>The plugin works with its bash hooks alone. There is also a small Rust binary, <code>wiggum</code>. If it is on the <code>PATH</code> the hooks hand their work to it, and it adds a few commands of its own.</p>
+<pre><code>cd wiggum-break/cli &amp;&amp; cargo build --release   <span class="c"># target/release/wiggum</span>
+
+wiggum doctor     <span class="c"># check settings and the check command before a loop</span>
+wiggum status     <span class="c"># the same as /wiggum-break:status</span>
+wiggum replay     <span class="c"># what would these rules have done on this project's loop logs?</span></code></pre>
+    <p>Any loop that runs an agent again and again until a check passes can use the same rules. Call <code>wiggum step</code> after each iteration; it exits with 3 when the loop should stop.</p>
+<pre><code>export WIGGUM_CHECK='python3 -m pytest -q'
+wiggum step --start                                      <span class="c"># baseline before the loop</span>
+while true; do
+  my-agent --prompt-file PROMPT.md &gt; last-message.txt   <span class="c"># one iteration</span>
+  wiggum step --message-file last-message.txt || break  <span class="c"># 3: stuck, stop</span>
+done</code></pre>
+  </div>
+</section>
+
+<section id="measured" aria-labelledby="h-measured">
+  <h2 id="h-measured">What the measurements showed</h2>
+  <div class="body">
+    <p class="big">The rules were tried on real headless agent sessions before release: 351 recorded loops on small coding tasks, some built to finish and some built so that they cannot. For the rounds quoted here, the predictions were written down before the runs.</p>
+    <ul class="nots">
+      <li><b>It stops most stuck loops and few good ones.</b>In round 2 (Claude Haiku, Sonnet and Opus 5.5), the rules stopped 17 of 19 stuck loops and cut off 3 of 33 that would have passed. All three were on the one kind of check predicted for it, whose output does not show progress. Fixed iteration caps of 2 to 4 cut off 18 to 21 of the 33.</li>
+      <li><b>It does not depend on the agent.</b>The same rules on plain loops with OpenAI's Codex CLI stopped 14 of 15 stuck runs and cut off 3 of 24 passing ones, again all on the predicted kind of check.</li>
+      <li><b>A break saves money and time.</b>Stuck tasks cost 15% (Haiku), 21% (Sonnet) and 37% (Opus) less with wiggum-break than without, and took 23% to 46% less time, at iteration limits of 8 and 12.</li>
+      <li><b>A stuck loop mostly idles.</b>In the 39 stuck runs of round 2, 80% of the iterations came after the last change to the working tree. The causes were outside the agent's reach: no network, a missing secret, a missing dependency, tests that contradict each other, a question nobody answers.</li>
+      <li><b>A handover beats a stop.</b>In 9 of 9 handover runs the last message names the cause of the stall and the decision that is missing. After a plain stop it does in 3 of 6.</li>
+      <li><b>It found a bug in ralph-loop.</b>The plugin ended a loop on a promise tag the model only quoted while refusing to give it. On the unmodified plugin, 10 of 21 runs that never passed their check ended this way. Replaying 230 recorded iterations gives 38 false completions; a one-line fix gives 0 and keeps all 25 genuine ones. It is <a href="https://github.com/anthropics/claude-plugins-official/pull/5605#issuecomment-7274293432">reported upstream</a>.</li>
+      <li><b>It found its own limits.</b>One model flipped a value back and forth on a contradiction, and the default rules did not stop that. One loop ran 7 iterations past a passing check because the model wrote the promise without its tag.</li>
+    </ul>
+    <p class="note">These are small tasks and one person's study. The run data and the write-up are not published yet, so treat the numbers as a report, not as something you can check today. What you can check is your own loops: shadow mode and <code>wiggum replay</code> give the same counts for them.</p>
+  </div>
+</section>
+
+<section id="limits" aria-labelledby="h-limits">
+  <h2 id="h-limits">What it does not do</h2>
+  <div class="body">
+    <p class="big">A stop rule can be wrong in both directions. It can end a loop that would have got there, and it can miss one that is stuck. That is why shadow mode and <code>wiggum replay</code> exist: try the rules on your own loops before you rely on them.</p>
+    <ul class="nots">
+      <li><b>It does not judge the work.</b>Your check is the only definition of done. If the check is wrong, so is every decision built on it.</li>
+      <li><b>It does not fix what the loop is stuck on.</b>It stops the loop and records the state. Finding and removing the cause is left to you.</li>
+      <li><b>It is only as good as the check's output.</b>A check that prints one word such as <code>FAILED</code> makes real progress look like the same failure. A check that prints nothing when it fails, prints something different on every run, or writes into the working tree gives the rules nothing to compare, and they never fire. The hooks cannot notice this; <code>wiggum doctor</code> can.</li>
+      <li><b>It does not catch a loop that alternates.</b>A loop that flips between two states (A, B, A, B) changes something every turn, so the two default rules stay quiet. The optional <code>cycle</code> and <code>output_cycle</code> rules are aimed at this.</li>
+      <li><b>It is not a security boundary.</b>The check and the protected paths are settings in <code>.claude/wiggum.json</code>, a file the agent can write. Nothing defends against an agent that edits the configuration or the log.</li>
+      <li><b>It needs iterations.</b>A single long agent session with its tool loop inside has no iterations in this sense, and the rules do not apply to it.</li>
+      <li><b>It does not phone anywhere.</b>The hooks call no model and make no network request. The only thing that leaves your machine is what your own <code>on_break</code> command sends.</li>
+      <li><b>It does not run everywhere.</b>Linux and macOS, inside a git working tree. It is developed and tested on Linux; macOS has seen less use so far. There is no Windows support.</li>
+    </ul>
+    <p class="note">The measurements above say how the rules did on the study's tasks. They do not say how often the rules will be right on yours.</p>
+  </div>
+</section>
+
+<section id="licence" aria-labelledby="h-licence">
+  <h2 id="h-licence">Licence and affiliation</h2>
+  <div class="body">
+    <p>wiggum-break is open source under the MIT licence. The licence text is in the <code>LICENSE</code> file of the <a href="https://github.com/XORwell/wiggum-break">repository</a>.</p>
+    <p>It is an independent project. It is not affiliated with, endorsed by or supported by Anthropic. <code>ralph-loop</code> is Anthropic's plugin for Claude Code; wiggum-break runs next to it and does not modify it. Claude and Claude Code are products of Anthropic.</p>
+  </div>
+</section>
+
+</main>
+
+<footer>
+  <p class="links"><a href="https://github.com/XORwell/wiggum-break">Source</a><!--LEGAL-LINKS--></p>
+  <p>This site sets no cookies, loads nothing from other servers and uses no analytics.</p>
+</footer>
+</body>
+</html>

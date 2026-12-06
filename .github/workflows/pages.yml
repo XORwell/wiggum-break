@@ -1,0 +1,63 @@
+# Deploys site/ to GitHub Pages. Runs only when a person presses "Run workflow",
+# and Pages has to be enabled for the repository (source: GitHub Actions).
+# Everything in site/ can be read by anyone once this has run.
+#
+# site/ is plain HTML and CSS. The only build step
+# copies the folder and adds the legal notice from the repository variables
+# IMPRINT_NAME, IMPRINT_ADDRESS, CONTACT_EMAIL and IMPRINT_URL
+# (scripts/build-site.py); the site in git holds no operator data.
+name: pages
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            site
+            scripts/build-site.py
+          sparse-checkout-cone-mode: false
+
+      - name: Add the legal notice
+        env:
+          IMPRINT_NAME: ${{ vars.IMPRINT_NAME }}
+          IMPRINT_ADDRESS: ${{ vars.IMPRINT_ADDRESS }}
+          CONTACT_EMAIL: ${{ vars.CONTACT_EMAIL }}
+          IMPRINT_URL: ${{ vars.IMPRINT_URL }}
+        run: >
+          python3 scripts/build-site.py _site
+          --imprint-name "$IMPRINT_NAME"
+          --imprint-address "$IMPRINT_ADDRESS"
+          --contact-email "$CONTACT_EMAIL"
+          --imprint-url "$IMPRINT_URL"
+
+      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
