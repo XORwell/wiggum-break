@@ -1,0 +1,138 @@
+% DESIGN DATA. The numbers of this subsection are macros (\CD...) from
+% candidates-numbers.tex, and the table is candidates-table.tex. Both are
+% written by ../baselines/run.sh from data/runs/; the script fails when this
+% file uses a macro that is not defined or states a number that is not a
+% macro. The prose was written for the numbers of 11 December 2026: when the
+% data change, read it again. All tables: ../data/candidates-report.md. The
+% rules in words and the predictions for the confirmation round:
+% ../PREREG-candidates.md.
+\input{candidates-numbers}
+\subsection{Three candidate changes, on the loops they were built on}
+\label{sec:candidates}
+
+The comparison of Section~\ref{sec:baselines} says two things about our own
+rules. Every cut-off comes from \code{same\_failure} on \CDCutTasks{} task,
+and a rule that stops at the first repeated state saved more iterations than
+the frozen pair without a cut-off. That second result was found by trying a
+mapping on data we had already seen. This subsection reports three changes
+that follow from the comparison. Each is off unless a configuration names it,
+and the frozen rules are unchanged. All three were built or shaped on the
+\CDLoops{} shadow loops of the evaluation rounds, so every number below is
+design data: it says that a change does what it was built for on the loops it
+was built on, and nothing about loops not seen. No model is called.
+Table~\ref{tab:candidates} has the rows.
+
+\input{candidates-table}
+
+\paragraph{A check that prints one word.} The option \code{terse\_check: skip}
+of Section~\ref{sec:extensions} was written after the evaluation rounds,
+because of the cut-offs counted here. With it, \code{same\_failure} does not
+count a failing check whose output is one line without a digit. On the
+sample the frozen rules cut off \CDFrozenCut{} of \CDPassing{} passing loops
+(\CDConfidence{} interval \CDFrozenCutCI) and with the option \CDTerseCut{}
+(\CDTerseCutCI): it removes \CDTerseRemoved{} cut-offs and adds
+\CDTerseAdded. Of the \CDTerseCut{} that are left, \CDTerseLeftUnrecorded{}
+are in logs of the first round that did not record the check output, so the
+option has nothing to read there and is not judged on them. On these loops the option costs
+nothing. The frozen rules stop \CDFrozenStopped{} of the \CDStuck{} stuck
+loops and save \CDFrozenSaved{} of \CDStuckIter{} iterations, and so do the
+rules with the option (\CDTerseStopped{} loops, \CDTerseSaved{} iterations);
+the stop changes in \CDTerseChanged{} loops, \CDTerseStuckChanged{} of them
+stuck. The cost the option can have is known and does not occur in the
+sample: a stuck loop on a one-line check whose working tree changes in every
+iteration is stopped by \code{same\_failure} alone, and with the option not
+at all. Whether one line without a digit marks an uninformative check on
+other tasks is not shown either.
+
+\paragraph{Stopping at the first repeat.} The optional rule
+\code{first\_repeat} is the looping action of DeLoop read as a stop rule on
+the evidence Wiggum records. The state of an iteration is the hash of the
+working tree after it together with the hash of the output of its failing
+check. The rule fires after an iteration whose state is the state of an
+earlier iteration of the same loop. The state before the first iteration is
+not a state, and a passing check has none. Taken alone the rule stops
+\CDFRAloneStopped{} of the \CDStuck{} stuck loops (\CDFRAloneStoppedCI),
+saves \CDFRAloneSaved{} of \CDStuckIter{} iterations (\CDFRAloneSavedPct) and
+cuts off \CDFRAloneCut{} of \CDPassing{} passing loops (\CDFRAloneCutCI). It
+is an option, so it is added to the frozen rules, and then the cut-offs of
+\code{same\_failure} stay: \CDFRCut{} with the rule, \CDFRTerseCut{} with the
+rule and \code{terse\_check: skip}. Against the frozen rules it stops
+\CDFRSooner{} stuck loops earlier, \CDFRSame{} at the same iteration and
+\CDFRLater{} later; the median stop moves from iteration \CDFrozenMedian{} to
+\CDFRMedian. It stops \CDFROnly{} loop that the frozen rules miss, a loop of
+the oscillation task whose tree and check return to an earlier state.
+Neither stops the other \CDFRNeither{} stuck loops: their working tree changes
+in every iteration, which is the case of \code{output\_cycle}. In
+\CDFRPassingRepeats{} of the \CDPassing{} passing loops does a failing state
+repeat at all. The rule alone does not replace \code{same\_failure}. In the
+sample no stuck loop is stopped by the frozen rules and missed by
+\code{first\_repeat} alone (\CDFRMissed), but among the \CDPilotStuck{} stuck
+pilot loops the frozen rules stop \CDPilotFrozenStopped{} and the rule alone
+\CDPilotFRAloneStopped: a loop that keeps changing files under a check
+output that stays the same repeats no state.
+
+Leaving the baseline out is a choice, and it was made on these loops. With
+the baseline counted as a state, which is the existing pattern \code{cycle}
+at a threshold of one, an iteration that changes nothing is already a repeat.
+That variant saves \CDFRBaseMore{} iterations more and cuts off
+\CDFRBaseCut{} passing loops (\CDFRBaseCutCI) on \CDFRBaseCutTasks{} task, in
+which the agent changed nothing in its first iteration and went on to pass;
+it stops \CDFRBaseFirst{} loops after their first iteration.
+
+The rule exists in the binary. A second writing in Python from the
+definition in words agrees with the binary on the stop of each of the
+\CDVALloops{} recorded loops, in every one of the \CDVALconfigs{}
+configurations replayed for this subsection (\CDVALdiffer{} differences,
+binary \CDVALbinary). Against the port of
+Section~\ref{sec:baselines} the effect of the stop is the same in all
+\CDDLCompared{} loops with a recorded check (\CDDLEffectDiffer{} differ). The
+iteration differs in \CDDLStopDiffer{} loops, in each of which the port fires
+on a passing state that repeats after the pass.
+
+\paragraph{A count in the check output.} A failing check whose number of
+failing tests falls is making progress although it still fails. Before
+anything was designed we measured how often the recorded outputs state such
+a number. The reading is strict: only the last line of the output counts as
+a summary, in the format of unittest or of pytest, and everything else gives
+no count. Of the \CDFailingChecks{} failing checks of the sample,
+\CDCounted{} (\CDCountedPct) state a count, all in the unittest format
+(\CDCountedPytest{} in that of pytest), on \CDTasksCounted{} of the \CDTasks{}
+tasks. \CDLabelNumber{} checks, on \CDTasksLabelNumber{} tasks, end with a
+line of the task's own script that holds a label and a number, which the
+reading does not trust; \CDTerseChecks{} print one word and \CDUnrecorded{}
+were not recorded.
+
+A count cannot hold back a break of the rules we have. The frozen rules
+fire only on a check output that the loop has shown before, and so do the
+optional rules \code{first\_repeat} and \code{output\_cycle}. An equal
+output states an equal count.
+The recorded breaks agree: of the \CDBreaksWithCount{} breaks at a check
+with a count, \CDBreaksNewBest{} come with a count below every earlier one.
+The cut-offs of the frozen rules are on the task whose check states no
+count. As a stop signal the count was replayed and not built: stop when the
+count has not fallen below its best for a number of failing checks in a row.
+With \code{no\_progress} and a threshold of two or three checks this stops
+all \CDStallTwoStopped{} stuck loops and cuts off \CDStallTwoCut{} passing
+loop; with four it cuts off \CDStallFourCut. The cut-off is a loop whose
+check has one failing test from the start until the task is done, for
+\CDFlatRun{} checks in a row before it passes at iteration \CDFlatPassedAt:
+such a count says as little as a one-word output, and the threshold without
+a cut-off is fitted to that one loop. The \CDStallGained{} stuck loops it
+adds are those of the oscillation task. No rule was built on a count.
+
+\paragraph{What the confirmation has to show.} These loops cannot test
+rules that were shaped on them. The test is a round with new tasks. Its
+predictions are in \code{PREREG-candidates.md}, with the rules in words, and
+were written before any loop of that round was run. Four concern
+\code{first\_repeat}. Added to the frozen rules it cuts off no passing loop
+that they leave alone, and of the stuck loops that they stop it stops at
+least half earlier. Alone it cuts off no more passing loops than the frozen
+rules, and it stops every stuck loop that they stop, no later than they do.
+The last one failed on a pilot loop and may fail again; then the rule cannot
+stand in for \code{same\_failure}. Two concern \code{terse\_check: skip}:
+every stuck loop that the frozen rules stop is stopped at the same
+iteration, and a passing loop that \code{same\_failure} cuts off on a
+one-line output is no longer cut off. Nothing is predicted for a count,
+since no rule reads one. A prediction that fails is reported with the loops
+that broke it, and until the round is judged the rule is what it is here: an
+option that did well on the loops it was built on.

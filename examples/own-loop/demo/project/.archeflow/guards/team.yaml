@@ -1,0 +1,27 @@
+# The team's own stop rules, on top of the ones that are built in. Every file
+# in .archeflow/guards/ is read by `archeflow loop` and `archeflow guards
+# check`. `archeflow guards list` shows the list in use, `archeflow guards
+# validate FILE` checks a file.
+kind: guards
+version: 1
+params:
+  max_failing: 4
+guards:
+  # An expression over the signals of the loop log. This one catches a loop
+  # that keeps changing things without getting anywhere: Wiggum's rules do
+  # not, because the tree and the check output change every turn.
+  - id: team:failing_too_long
+    on: [check.result]
+    when: check_fail_streak >= max_failing
+    severity: hard
+    action: shrink_scope
+    message: 'The check failed {check_fail_streak} times in a row'
+
+  # A command: any program that reads the guard's input (signals, events) as
+  # JSON on stdin and prints {"fire": true|false, "message": "..."}.
+  - id: team:tests_edited
+    on: [check.result]
+    command: { argv: [bash, ci/tests-untouched.sh] }
+    severity: hard
+    action: corrective_prompt
+    message: The agent changed the tests

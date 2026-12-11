@@ -1,0 +1,40 @@
+{
+  "openhands-sdk": {
+    "repository": "https://github.com/OpenHands/software-agent-sdk",
+    "tag": "v1.68.0",
+    "commit": "ba2d18e0116df7274451156571d9e0f638a13594",
+    "licence": "MIT",
+    "pypi": "openhands-sdk==1.68.0",
+    "files": {
+      "stuck_detector.py": {
+        "upstream_path": "openhands-sdk/openhands/sdk/conversation/stuck_detector.py",
+        "installed_module": "openhands.sdk.conversation.stuck_detector",
+        "sha256": "15244d4ff6fcc5762bb5da2dde39664348bbe80255c3b2b772dc27ed24b0b3f1"
+      },
+      "types.py": {
+        "upstream_path": "openhands-sdk/openhands/sdk/conversation/types.py",
+        "installed_module": "openhands.sdk.conversation.types",
+        "sha256": "b7339790e2f0fa2e4121d8b094ee3869160f2f0949da8a16c329f85d46c8b12a"
+      }
+    }
+  },
+  "pydantic-ai-harness": {
+    "repository": "https://github.com/pydantic/pydantic-ai",
+    "tag": "v2.80.0",
+    "commit": "6a0ed55dd99a67d90fdf36a7ccf0f464e251974b",
+    "licence": "MIT",
+    "pypi": "pydantic-ai-harness==0.80.0",
+    "files": {
+      "detect_loops/_capability.py": {
+        "upstream_path": "src/pydantic_ai_harness/pydantic_ai_harness/detect_loops/_capability.py",
+        "installed_module": "pydantic_ai_harness.detect_loops._capability",
+        "sha256": "ea30a484c28f0f536641a0c4358767b6539ad559fe266db57b7c55063f265311"
+      },
+      "detect_loops/_detectors.py": {
+        "upstream_path": "src/pydantic_ai_harness/pydantic_ai_harness/detect_loops/_detectors.py",
+        "installed_module": "pydantic_ai_harness.detect_loops._detectors",
+        "sha256": "2451bc4964983f040ac77020041eeba37c330ee0aa630fe3d894892c310e9a58"
+      }
+    }
+  }
+}

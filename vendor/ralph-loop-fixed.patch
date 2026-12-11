@@ -1,0 +1,28 @@
+diff -ru ralph-loop-strict/.claude-plugin/plugin.json ralph-loop-fixed/.claude-plugin/plugin.json
+--- ralph-loop-strict/.claude-plugin/plugin.json	2026-11-28 23:33:59.222615206 +0100
++++ ralph-loop-fixed/.claude-plugin/plugin.json	2026-12-03 09:28:45.716874966 +0100
+@@ -1,7 +1,7 @@
+ {
+   "name": "ralph-loop",
+   "version": "1.0.1",
+-  "description": "Continuous self-referential AI loops for interactive iterative development, implementing the Ralph Wiggum technique. Run Claude in a while-true loop with the same prompt until task completion. (wiggum-break test arm: strict promise match, see vendor/README.md)",
++  "description": "Continuous self-referential AI loops for interactive iterative development, implementing the Ralph Wiggum technique. Run Claude in a while-true loop with the same prompt until task completion. (wiggum-break test arm: strict promise match, state file of the project, see vendor/README.md)",
+   "author": {
+     "name": "Anthropic",
+     "email": "support@anthropic.com"
+diff -ru ralph-loop-strict/hooks/stop-hook.sh ralph-loop-fixed/hooks/stop-hook.sh
+--- ralph-loop-strict/hooks/stop-hook.sh	2026-11-28 23:33:59.222417812 +0100
++++ ralph-loop-fixed/hooks/stop-hook.sh	2026-12-03 09:28:45.716561761 +0100
+@@ -10,7 +10,11 @@
+ HOOK_INPUT=$(cat)
+ 
+ # Check if ralph-loop is active
+-RALPH_STATE_FILE=".claude/ralph-loop.local.md"
++# wiggum-break test arm: the state file of the project, not of the directory
++# the session happens to be in. The original path is relative, so the loop
++# ends without a word once the agent has changed into a subfolder
++# (claude-plugins-official#4909).
++RALPH_STATE_FILE="${CLAUDE_PROJECT_DIR:-$PWD}/.claude/ralph-loop.local.md"
+ 
+ if [[ ! -f "$RALPH_STATE_FILE" ]]; then
+   # No active loop - allow exit

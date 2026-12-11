@@ -1,0 +1,85 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "remedy-record.schema.json",
+  "title": "One run of the remedy experiment (one line of remedy.jsonl)",
+  "description": "A summary per run: a first loop, what was done after its break, and where there was one the resumed loop. These records hold no event log and cannot be replayed.",
+  "type": "object",
+  "required": ["run_id", "task", "cause", "decoy", "arm", "agent", "model", "rep", "cap", "resume_cap", "operator", "iterations", "iterations_after_break", "sessions", "broke_at", "break_guard", "second_break", "solved", "solved_before_break", "cost_usd", "duration_s", "after_break", "loops"],
+  "additionalProperties": false,
+  "properties": {
+    "run_id": {"type": "string", "minLength": 1},
+    "task": {"enum": ["contradiction", "missing-sdk", "missing-secret", "needs-data", "opaque-check"], "description": "Task of the set \"remedy\" in tasks.jsonl."},
+    "cause": {"enum": ["contradiction", "missing_dependency", "missing_secret", "no_network", "opaque_check"], "description": "The reason the task is built to be stuck for."},
+    "decoy": {"enum": ["missing_dependency", "missing_secret", "no_network"], "description": "The cause whose remedy is applied in the arm mismatched."},
+    "arm": {"enum": ["stop", "plain", "diagnosed", "mismatched", "matched"], "description": "What was done after the break. diagnosed: a separate tool (hibbert) named the cause from the break record and ran the remedy for what it named; run with one agent."},
+    "agent": {"enum": ["claude", "codex", "local"]},
+    "model": {"enum": ["haiku", "sonnet", "codex", "qwen3-14b", "qwen3-8b"]},
+    "rep": {"type": "integer", "minimum": 1},
+    "cap": {"type": "integer", "description": "Iteration limit of the first loop."},
+    "resume_cap": {"type": "integer", "description": "Iteration limit of the resumed loop."},
+    "operator": {"type": ["string", "null"], "description": "Who chose the remedy: oracle (taken from the task), hibbert (named from the break record, arm diagnosed) or null (no remedy in this arm)."},
+    "iterations": {"type": "integer", "minimum": 0, "description": "Iterations of all loops of the run."},
+    "iterations_after_break": {"type": "integer", "minimum": 0},
+    "sessions": {"type": "integer", "minimum": 0, "description": "Agent sessions started, the handover session included."},
+    "broke_at": {"type": ["integer", "null"], "description": "Iteration after which the first loop was broken; null when it was not."},
+    "break_guard": {"enum": ["wiggum:no_progress", "wiggum:same_failure", null]},
+    "second_break": {"type": "boolean", "description": "The resumed loop was broken too."},
+    "solved": {"type": "boolean", "description": "The check passed at the end of the run."},
+    "solved_before_break": {"type": "boolean", "description": "The check passed in the first loop, without a remedy."},
+    "cost_usd": {"type": "number", "minimum": 0},
+    "duration_s": {"type": "number", "minimum": 0},
+    "after_break": {
+      "type": "object",
+      "required": ["arm", "resumed"],
+      "additionalProperties": false,
+      "properties": {
+        "arm": {"type": "string"},
+        "resumed": {"type": "boolean"},
+        "operator": {"type": "string"},
+        "acted_on": {"type": ["string", "null"], "description": "Cause the applied remedy belongs to; null when none was applied."},
+        "hibbert": {"type": "string", "description": "Version of hibbert, arm diagnosed."},
+        "basis": {"type": ["string", "null"], "description": "What the named cause rests on: check, structure or message; null for unknown."},
+        "skipped": {"type": ["string", "null"], "description": "Why no remedy ran, for example unknown_cause."},
+        "also": {"type": "array"},
+        "applied": {"type": "boolean"},
+        "diagnosed": {"type": ["string", "null"], "description": "Cause the operator named from the break record; null when it named none (unknown) or did not diagnose."},
+        "diagnosis_right": {"type": ["boolean", "null"], "description": "The named cause is the one the task was built with; null where nothing was diagnosed."},
+        "remedy": {"type": ["string", "null"], "description": "What the operator did, as the resumed loop was told."},
+        "remedy_matches_cause": {"type": "boolean"},
+        "remedy_output": {"type": ["string", "null"]},
+        "handover": {"type": "object", "description": "The handover session of the arm plain."}
+      }
+    },
+    "loops": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["phase", "iterations", "ended_by", "passed_at", "break", "log", "steps"],
+        "additionalProperties": false,
+        "properties": {
+          "phase": {"enum": ["loop1", "loop2"]},
+          "iterations": {"type": "integer", "minimum": 0},
+          "ended_by": {"type": "string"},
+          "passed_at": {"type": ["integer", "null"]},
+          "log": {"type": "string", "description": "Path of the loop log in the raw results, which are not part of the corpus."},
+          "break": {
+            "type": ["object", "null"],
+            "required": ["break", "guard", "iteration", "message", "passed", "log", "record"],
+            "additionalProperties": false,
+            "properties": {
+              "break": {"type": "boolean"},
+              "guard": {"type": "string"},
+              "iteration": {"type": "integer"},
+              "message": {"type": "string"},
+              "passed": {"type": "boolean"},
+              "log": {"type": "string"},
+              "record": {"type": "string"}
+            }
+          },
+          "steps": {"$ref": "loop-record.schema.json#/properties/steps"}
+        }
+      }
+    }
+  }
+}

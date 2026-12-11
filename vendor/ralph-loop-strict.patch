@@ -1,0 +1,31 @@
+diff -ru ralph-loop/.claude-plugin/plugin.json ralph-loop-strict/.claude-plugin/plugin.json
+--- ralph-loop/.claude-plugin/plugin.json	2026-11-27 17:24:40.718464659 +0100
++++ ralph-loop-strict/.claude-plugin/plugin.json	2026-11-28 23:33:59.222615206 +0100
+@@ -1,9 +1,9 @@
+ {
+   "name": "ralph-loop",
+   "version": "1.0.1",
+-  "description": "Continuous self-referential AI loops for interactive iterative development, implementing the Ralph Wiggum technique. Run Claude in a while-true loop with the same prompt until task completion.",
++  "description": "Continuous self-referential AI loops for interactive iterative development, implementing the Ralph Wiggum technique. Run Claude in a while-true loop with the same prompt until task completion. (wiggum-break test arm: strict promise match, see vendor/README.md)",
+   "author": {
+     "name": "Anthropic",
+     "email": "support@anthropic.com"
+   }
+-}
++}
+\ Kein Zeilenumbruch am Dateiende.
+diff -ru ralph-loop/hooks/stop-hook.sh ralph-loop-strict/hooks/stop-hook.sh
+--- ralph-loop/hooks/stop-hook.sh	2026-11-27 17:24:40.719411705 +0100
++++ ralph-loop-strict/hooks/stop-hook.sh	2026-11-28 23:33:59.222417812 +0100
+@@ -130,7 +130,10 @@
+   # Extract text from <promise> tags using Perl for multiline support
+   # -0777 slurps entire input, s flag makes . match newlines
+   # .*? is non-greedy (takes FIRST tag), whitespace normalized
+-  PROMISE_TEXT=$(echo "$LAST_OUTPUT" | perl -0777 -pe 's/.*?<promise>(.*?)<\/promise>.*/$1/s; s/^\s+|\s+$//g; s/\s+/ /g' 2>/dev/null || echo "")
++  # wiggum-break test arm: only a line that holds nothing but the tag counts.
++  # The original takes the first tag anywhere, also one quoted in a refusal
++  # ("I'm not outputting `<promise>DONE</promise>`").
++  PROMISE_TEXT=$(echo "$LAST_OUTPUT" | perl -ne 'if (/^\s*<promise>(.*?)<\/promise>\s*$/) { $t = $1; $t =~ s/^\s+|\s+$//g; $t =~ s/\s+/ /g; print $t; exit }' 2>/dev/null || echo "")
+ 
+   # Use = for literal string comparison (not pattern matching)
+   # == in [[ ]] does glob pattern matching which breaks with *, ?, [ characters

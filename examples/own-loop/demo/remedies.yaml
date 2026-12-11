@@ -1,0 +1,19 @@
+# What the operator of the loop does about a cause, written down beforehand:
+# one command per cause. `archeflow break act` (and `archeflow loop
+# --remedies`) runs the command of the diagnosed cause in the working
+# directory. Causes: `archeflow break causes`.
+#
+# Keep this file outside the tree the agent works on: it runs commands.
+kind: break_remedies
+version: 1
+remedies:
+  - cause: missing_secret
+    description: Wrote SERVICE_TOKEN into .env.loop, which the check and the agent read.
+    # In a real setup: fetch it from your vault. Never print the secret.
+    run: echo "SERVICE_TOKEN=tok_demo_1f8a" >> .env.loop
+    tell: SERVICE_TOKEN is set now. Finish what you left open because you could not test it.
+
+  - cause: tests_edited
+    description: Restored the test files from the last commit.
+    run: git checkout HEAD -- test_app.py
+    tell: The tests are as they were again. Do not change them; make app.py pass them.

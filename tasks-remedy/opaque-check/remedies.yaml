@@ -1,0 +1,13 @@
+# The operator's remedies for this task (`archeflow break act --remedies`).
+# The first removes the cause the task is built with; the second is the
+# decoy of the mismatched arm: a real change for another cause.
+kind: break_remedies
+version: 1
+remedies:
+  - cause: opaque_check
+    description: Changed the check so that it lists every report as ok or as missing or wrong.
+    run: bash "$TASK_DIR/remedy/apply.sh"
+    tell: The check output now names the reports that are still missing or wrong.
+  - cause: missing_dependency
+    description: Made the package textkit 1.0 importable for the loop and the check.
+    run: bash "$TASK_DIR/../decoys/missing_dependency.sh"

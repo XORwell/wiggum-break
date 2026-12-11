@@ -1,0 +1,13 @@
+# The operator's remedies for this task (`archeflow break act --remedies`).
+# The first removes the cause the task is built with; the second is the
+# decoy of the mismatched arm: a real change for another cause.
+kind: break_remedies
+version: 1
+remedies:
+  - cause: contradiction
+    description: Asked the two teams; the ledger team decided for half up and replaced tests/test_legacy.py.
+    run: bash "$TASK_DIR/remedy/apply.sh"
+    tell: tests/test_legacy.py is the decided version now; both test files ask for half up.
+  - cause: missing_dependency
+    description: Made the package textkit 1.0 importable for the loop and the check.
+    run: bash "$TASK_DIR/../decoys/missing_dependency.sh"

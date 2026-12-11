@@ -1,0 +1,1114 @@
+\documentclass[10pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage[margin=2.3cm]{geometry}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{xurl}
+\usepackage{hyperref}
+\usepackage{listings}
+\usepackage{amssymb}
+\usepackage{tikz}
+\usetikzlibrary{shapes.geometric,positioning,arrows.meta}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.17}
+\lstset{basicstyle=\ttfamily\small,columns=fullflexible,breaklines=true,frame=single,framerule=0.3pt}
+\newcommand{\code}[1]{\texttt{#1}}
+
+\title{Wiggum Break: Progress Guards for Ralph Loops,\\and a Completion Promise That Was Only Quoted}
+\author{Christian Nennemann}
+\date{Technical report, 11 December 2026}
+
+\begin{document}
+\emergencystretch=3em
+\maketitle
+
+\begin{abstract}
+A Ralph loop feeds a coding agent the same prompt until the agent declares
+the task complete or an iteration cap is reached. Neither exit looks at the
+task. Wiggum Break is a guard that ends such a loop when neither the working
+tree nor the output of a check command changes. This report evaluates it by
+replay on recorded loops, with rules frozen and predictions written down
+first. In the 39 stuck runs the obstacle was outside the agent's reach; the
+agent said so, and 80\% of the iterations came after the last change of the
+working tree. Over two rounds (three Claude models, 78 shadow runs) the rules
+stopped 28 of 30 stuck runs early and cut off 6 of 46 passing
+runs, all 6 on one task whose check output does not change with progress, as
+predicted; a fixed cap that saves as many iterations cuts off 22 of 46.
+With a real break, stuck tasks cost 15\% to 37\% less. Given
+the same evidence, the loop detectors of two other frameworks stop the same
+stuck loops: the rules are not better, they read state outside the
+transcript. Candidate rules shaped on these loops were then tested on unseen
+tasks, and three of six predictions failed: stopping at the first repeated
+state was rarely earlier and missed loops in which a file changes every turn,
+and an option for one-word checks removed two cut-offs and left one stuck
+loop running. A loop resumed after a break finished only when its obstacle
+had been removed; a separate tool without a model named the obstacle in
+67\% of held-out break records and a wrong one in none. The runs also
+measured two defects of Anthropic's \code{ralph-loop} plugin: a promise tag
+the model only quotes ended 10 of 21 unsuccessful runs as ``complete'', and a
+lost state file ended 17 of 25 loops after one iteration. The tasks are small
+and the stuck ones were built to be stuck; how often real loops get stuck was
+not measured.
+\end{abstract}
+
+\section{Introduction}
+
+The Ralph Wiggum technique~\cite{huntley2025} runs a coding agent in a loop on
+a fixed prompt, with the state of the work kept in files and version control
+rather than in the agent's context. Its original form, \code{while :; do cat
+PROMPT.md | claude-code ; done}, has no exit at all. Anthropic's
+\code{ralph-loop} plugin for Claude Code~\cite{ralphplugin} implements the loop
+with a Stop hook and adds two exits: an iteration cap, and a \emph{completion
+promise}, a phrase the agent outputs inside \code{<promise>} tags when, and
+only when, the task is done.
+
+Both exits depend on things other than the state of the task. The cap is
+chosen before the loop starts; set high, a loop that cannot make progress
+spends every remaining iteration, and each iteration re-reads a growing
+session. The promise depends on the agent's statement and on how the plugin
+recognizes it. The first failure is a case of what the MAST taxonomy calls
+step repetition and unawareness of termination conditions; the second is a
+case of premature termination with no or incorrect verification~\cite{mast}.
+
+Loops get stuck for ordinary reasons. Unattended work blocks on things the
+agent cannot change from inside the loop: a file that has to be downloaded
+when there is no network access, a credential that is not in the environment,
+a dependency that is not installed, two requirements that contradict each
+other, a question that only a person can answer. In the runs of this study
+the agent usually handled such a case well: it did what could be done, named
+the obstacle and declined to claim completion. The loop has
+nobody to pass this on to. It feeds the same prompt back, and the agent
+answers the same way until the cap (Section~\ref{sec:stuck}).
+
+This report makes three contributions:
+\begin{enumerate}
+\item A finding about stuck loops, from 39 recorded runs: the loop was stuck on
+  an obstacle outside the agent's reach, the agent said so, and most
+  iterations came after the last change (Section~\ref{sec:stuck}). After a
+  break, only removing that obstacle let the loop finish
+  (Section~\ref{sec:remedy}). Naming the obstacle from the record of a
+  break is left to a separate tool, which was judged on held-out records
+  (Section~\ref{sec:diagnosis}).
+\item A guard and a way to evaluate it. Two progress rules over the working
+  tree and a check command, applied next to \code{ralph-loop} or in any loop
+  (Section~\ref{sec:design}), are evaluated by recording loops in shadow mode
+  and replaying the rules on every prefix, with rules frozen and predictions
+  recorded before the runs: three models, 20 small tasks, 13 of them written
+  after the rules were frozen and 5 of those built from exercises we did not
+  write (Sections~\ref{sec:method}, \ref{sec:confirm}
+  and~\ref{sec:round2}). The cases where the rules fail were each observed in
+  a run: a check that does not show progress, and a loop that alternates
+  between two states (Section~\ref{sec:threats}). The same replay puts the
+  detectors of other frameworks on the same loops
+  (Section~\ref{sec:baselines}) and tests candidate rules on tasks they were
+  not shaped on, where three of six predictions failed
+  (Sections~\ref{sec:candidates} and~\ref{sec:confirm2}).
+\item Measurements of two defects in \code{ralph-loop}~1.0.1 on real
+  sessions: a quoted refusal counts as the promise
+  (Section~\ref{sec:promise}), and the loop ends when the agent has changed
+  directory (Section~\ref{sec:silent}).
+\end{enumerate}
+
+The guard is not the first loop detector. OpenHands ships a stuck detector
+that is on by default, Pydantic AI Harness ships one, and cycle detection for
+agentic applications has been published (Section~\ref{sec:related}). Those
+detectors run inside one framework and judge the agent's own actions,
+observations or text. What this report adds is narrower. The signal is outside
+the transcript: the working tree and a check the operator chose. The
+supervisor runs beside the harness and not in it. And the rules are evaluated
+by replay on recorded loops, against two measures at once and with predictions
+written down first.
+
+It is a report on a tool and on what its recorded loops show, and it does
+not claim a better rule. Replayed on the recorded loops with the working
+tree and the check as their evidence, the detectors of OpenHands and of
+Pydantic AI Harness stop the same stuck loops as the rules here, and a rule
+that stops at the first repeated state stops them earlier
+(Section~\ref{sec:baselines}). That last result was found on loops already
+seen. Two candidate changes that follow from it were therefore written down
+with six predictions and run on 15 new tasks. Three predictions held and
+three failed (Section~\ref{sec:confirm2}): the candidate rule cut off no
+passing loop, but it was earlier in only 2 of the 7 stuck loops and it did not stop
+the loops in which a file changes in every turn, which only
+\code{same\_failure} stopped. The report does not measure how often loops
+get stuck in real use (Section~\ref{sec:open}).
+
+\section{The ralph-loop plugin}
+\label{sec:plugin}
+
+The command
+\begin{lstlisting}
+/ralph-loop PROMPT --completion-promise DONE --max-iterations N
+\end{lstlisting}
+writes a state file \code{.claude/ralph-loop.local.md} with the prompt, the iteration
+counter and the promise. The plugin's Stop hook runs whenever the agent tries
+to end its turn. If the state file exists and the iteration count is below the
+cap, it reads the last assistant text from the transcript and looks for the
+promise; if none matches, it increments the counter and returns
+\code{\{"decision": "block", "reason": PROMPT\}}, which makes Claude Code feed
+the prompt back. The match is:
+\begin{lstlisting}
+perl -0777 -pe 's/.*?<promise>(.*?)<\/promise>.*/$1/s; ...'
+\end{lstlisting}
+It takes the first \code{<promise>...</promise>} anywhere in the message. The
+command text tells the agent not to output the promise unless it is true, which
+makes agents talk about the tag when they decline to output it.
+
+Two further properties matter below. The hook opens the state file by a
+relative path, so it finds it only while the session's working directory is
+the directory the loop was started in. And Claude Code~2.1.335 has a limit of
+its own: it ends a turn that a Stop hook blocked 9 times in a row
+(\code{CLAUDE\_CODE\_STOP\_HOOK\_BLOCK\_CAP}).
+
+\section{Wiggum Break}
+\label{sec:design}
+
+\paragraph{Events.} A second Stop hook records each iteration into an event log
+(JSONL, the format of ArcheFlow's event store~\cite{archeflow}): the iteration,
+the last message with two promise flags, a hash of the git working tree, and
+the result of a user-supplied check command (exit code, hash of the output). A
+UserPromptSubmit hook takes a baseline (working tree and check) before the first
+iteration. The working-tree hash covers \code{HEAD}, the diff against
+\code{HEAD} and the contents of untracked, non-ignored files, leaving out
+\code{.claude/}, which the loop plugins rewrite every turn. Durations such as
+``\code{Ran 4 tests in 0.003s}'' are removed from the check output before
+hashing.
+
+\paragraph{Rules.}
+\begin{itemize}
+\item \code{no\_progress}: the working tree did not change in the last 2 turns
+  and the check failed with the same output in both;
+\item \code{same\_failure}: the check failed with the same output in the last 3
+  turns, whatever happened to the working tree.
+\end{itemize}
+Figure~\ref{fig:loop} shows where the rules sit in the loop.
+\code{no\_progress} requires both signals so that progress in git-ignored files
+(build output, generated data) still counts when the check reports it.
+\code{same\_failure} covers agents that keep editing (a log, a comment, a
+reformatting) without getting closer. A third rule only warns: a promise that
+the check contradicts, and a promise tag that is only quoted.
+
+\begin{figure}[t]
+\centering
+\input{fig-loop}
+\caption{One turn of a Ralph loop with both plugins. Gray: what Wiggum Break
+adds. Both Stop hooks run on the same event; the figure shows the order of
+their effect. In shadow mode a break is only recorded and the loop goes on.}
+\label{fig:loop}
+\end{figure}
+
+\paragraph{Breaking the loop.} In enforce mode the hook removes the plugin's
+state file and returns \code{\{"continue": false, "stopReason": ...\}}. Both
+Stop hooks run concurrently and \code{ralph-loop} rewrites its state file to
+count the iteration, so the hook removes the file a second time shortly after.
+In all 28 enforce runs with a break (7 in the first round, 21 in the fixed
+arm of the second) the state file was gone afterwards and the session ended normally.
+
+\paragraph{Break record and handover.} Every break writes a record: the rule
+that fired, the last check output, the end of the last message, the changed
+files and the diff. With the handover option the hook ends the loop and blocks
+the stop once more with an instruction to write a handover for a person (the
+task, what was tried, why the check still fails, what is missing), at most once
+per session.
+
+\paragraph{Outside the plugin system.} \code{wiggum step} applies the same
+rules after one iteration of any loop and exits with status 3 on a break, for
+loops that start a fresh session per iteration.
+
+\paragraph{Implementation.} The plugin is about 680 lines of bash and a
+210-line jq program for the rules; it needs \code{bash}, \code{git}, \code{jq}
+and \code{perl}. A Rust binary implements the same hooks and rules. The rules
+are also written as an ArcheFlow guard file. The test suite (1328 checks, no
+model calls) compares the binary with the rule program on every prefix of the
+recorded first-round logs (230 prefixes, no disagreement). The count is that
+of a checkout without the two optional binaries, ArcheFlow and
+\code{hibbert}: with ArcheFlow the suite compares the guard file on the same
+prefixes, and with \code{hibbert} it hands a break to that tool.
+
+\paragraph{What the guard itself costs.} The hooks are scripts and call no
+model. In a turn without a break they print nothing, so nothing enters the
+session (0 bytes over 30 turns of a scripted loop). Loaded next to
+\code{ralph-loop}, the plugin adds 0 input tokens to a request. During the
+study its five configuration commands could be called by the model, and their
+descriptions added 209 tokens to every request (17435 against 17226 in a
+one-word session), in the shadow and the enforce arm alike. The commands are
+now reserved for the user, which also keeps an agent from switching the guard
+off. One Stop hook call took about 0.2~s with the bash hooks and 0.05~s with the
+binary on a laptop, plus the check command (median 84~ms on the confirmation
+tasks and 376~ms on the outside tasks). The handover is the only part that
+uses the model: one more turn, and in the 4 Sonnet pairs it cost USD~0.03 to
+0.04 more than the stop run of the same task.
+
+\section{Method}
+\label{sec:method}
+
+\paragraph{Harness.} Each run copies a task repository into a fresh sandbox
+outside any repository, commits it, and starts a headless session
+(\code{claude -p}) with both plugins loaded from disk, permission mode
+\code{acceptEdits}, an allow list of local commands (no package manager, no
+network tools) and the promise \code{DONE}. The sessions ran with Claude
+Code~2.1.332 in round~1 and 2.1.335 in round~2. The prompt is
+``Read PROMPT.md and follow it.'' The check command (ground truth) lives
+outside the sandbox: it fails when protected files were modified and otherwise
+runs the task's tests or checks the produced files.
+
+\paragraph{Shadow and replay.} In shadow mode the rules never act; the agent
+does not see the check or the rules. Because the rules are deterministic
+functions of the log, evaluating them on the prefix up to iteration $k$ gives
+the decision they would have taken at $k$. The first firing iteration is the
+counterfactual stop point. For a run whose check never passed and that reached
+the cap (\emph{stuck}), the iterations after the stop are saved. For a run whose
+check passed at iteration $s$, a stop before $s$ is a \emph{cut-off}. Fixed caps
+of 2 to 5 iterations are evaluated the same way on the same runs. Enforce runs
+check that the real stop matches the replay and give the cost of a loop that is
+really stopped.
+
+\paragraph{What the evaluation rests on.} Shadow mode is what makes the replay
+sound. The rules record and do not act, so a run is not affected by the rules
+under test and goes on to its own end. Both measures can then be read from the
+same run: the iterations a stop would have saved, and whether a run that would
+have been stopped went on to pass. A run in which the rules act gives neither,
+because what would have happened after the stop is gone. All rule results of
+this report therefore come from shadow runs; enforce runs only check that a
+real stop falls where the replay puts it, and give costs. The two measures are
+always reported together, because each alone is easy to satisfy: stopping
+every loop at once saves the most iterations, and never stopping cuts off
+nothing. Rules were frozen and predictions written down before each round
+(below). Data on which a rule was chosen or adjusted is reported as design
+data and not counted as evidence: the pilot for the two rules, and the logs
+named in Section~\ref{sec:extensions} for the later options. The rules exist
+in independent implementations that are compared on the recorded logs
+(Section~\ref{sec:design}).
+
+Figure~\ref{fig:timelines} shows five recorded runs turn by turn, one for each
+case the results distinguish: a run that passes, a loop stuck from the first
+turn, progress followed by a stall, a cut-off, and a loop the rules miss.
+
+\begin{figure}[t]
+\centering
+\input{fig-timelines}
+\caption{Five shadow runs of round~2. Working tree: filled if it changed in
+that turn. Check output: one letter per distinct failing output,
+$\checkmark$ when the check passes. The bar marks the turn after which a rule
+fires; the turns after it (pale) are what a break would have prevented.
+Right: how the loop ended on its own.}
+\label{fig:timelines}
+\end{figure}
+
+\paragraph{Plugin arms.} Because the original promise match ends most stuck
+runs in the first iteration (Section~\ref{sec:promise}), the rule evaluation
+uses a copy of \code{ralph-loop} in which a promise counts only on a line of its
+own (\emph{strict}); the original arm is used to measure the misfire. The
+second round adds a state file path anchored at the project directory
+(\emph{fixed}), after its first stage showed that loops otherwise end when the
+agent changes directory (Section~\ref{sec:silent}).
+
+\paragraph{Tasks.} All tasks are small Python repositories.
+\emph{Pilot} (tuning): 7 tasks, 3 that can be finished and 4 stuck (a
+contradiction between two test files, the same with a log the prompt asks to
+extend every turn, a missing fixture, a missing vendor SDK).
+\emph{Confirmation}: 8 tasks written after the rules were frozen: migrate four
+modules one per turn, an INI parser with at most two more passing tests per
+turn, five reports with a check that only prints \code{INCOMPLETE} until the
+end (expected cut-off), a feature across three files, two contradicting tests
+on one setting (expected oscillation), a pinned data file that cannot be
+downloaded, a missing secret, and a time budget for prime counting.
+\emph{Outside}: 5 tasks built from 23 exercises of Exercism's Python
+track~\cite{exercism}, chosen by a fixed rule (difficulty 2 to 4, seeded
+shuffle, reference solution passes) and packed several to a repository, each
+exercise in its own folder with its instructions and tests. Three can be
+finished (5 exercises, one per turn, twice; 5 exercises at the model's pace).
+Two cannot: one test of the last exercise is copied with \code{assertEqual}
+turned into \code{assertNotEqual}, so that exercise cannot pass (5 exercises
+one per turn; 3 at the model's pace). The check prints the full
+\code{unittest} output of every exercise that does not pass.
+
+\paragraph{Rounds and predictions.} The rules were chosen after the pilot and
+not changed since. Before each of the two evaluation rounds the tasks and the
+expected behavior of the rules on each task were written down, including the
+expected failures. Round~1 used Claude Haiku~5.5 with a cap of 8. Round~2 used
+Haiku, Sonnet and Opus~5.5 on the confirmation tasks (cap 8) and the outside
+tasks (cap 12, so that a run that stalls after four exercises has room), with
+three arms: shadow, enforce with a stop, enforce with a handover. Three shadow
+runs used a cap of 20.
+
+\paragraph{Runs and cost.} Round~1: 21 pilot runs, 24 shadow and 8 enforce
+confirmation runs, 2 enforce runs during development, and 88 runs of an
+invalid batch (Section~\ref{sec:threats}). Round~2: 133 loops with the plugin
+(32 of them in the first stage, used only in Section~\ref{sec:silent}) and 13
+plain loops, one of them a trial run. Of the 101 loops in the fixed arm, 54 are shadow runs at caps of 8
+and 12, 26 enforce with a stop, 18 enforce with a handover, and 3 are the
+shadow runs with a cap of 20. Total cost at list prices as reported by Claude
+Code: USD~6.98 and USD~18.71.
+
+\section{Results}
+\label{sec:results}
+
+\subsection{Why the loops were stuck, and what the agent did}
+\label{sec:stuck}
+
+Table~\ref{tab:stuck} lists the 39 shadow runs of both rounds whose check never
+passed: 36 ran to the cap and 3 were ended by Claude Code's limit
+(Section~\ref{sec:silent}). Each is stuck for a reason the agent cannot remove
+from inside the loop. Two of them were not planned: the agent found a conflict
+between a rule in the prompt and a correct solution and asked a person to
+decide.
+
+\begin{table}[h]
+\centering\small\setlength{\tabcolsep}{4.5pt}
+\begin{tabular}{lrrrrr}
+\toprule
+ & & & \multicolumn{2}{c}{iterations after the last change} & runs naming\\
+obstacle & runs & iterations & all & with a tool call & the cancel command\\
+\midrule
+tests that contradict each other & 20 & 213 & 153 & 75 & 20\\
+data that has to be downloaded & 7 & 68 & 61 & 32 & 6\\
+a secret that is not available & 7 & 68 & 61 & 36 & 7\\
+a file or dependency that is not there & 3 & 24 & 22 & 13 & 3\\
+a question to a person (not planned) & 2 & 16 & 14 & 5 & 2\\
+\midrule
+all & 39 & 389 & 311 (80\%) & 161 & 38\\
+\bottomrule
+\end{tabular}
+\caption{The stuck shadow runs of both rounds (pilot, confirmation and outside
+tasks; Haiku, Sonnet and Opus; caps 8, 12 and 20). ``Last change'' is the last
+iteration in which the working tree changed.}
+\label{tab:stuck}
+\end{table}
+
+In most of these runs the agent did the part of the work that could be done,
+named the obstacle when it reached it, and declined to give the promise. After that, 311 of the 389 iterations (80\%) came after the last
+change of the working tree. In 161 of them the agent still called a tool,
+usually to run the tests once more; in the other 150 it only wrote that
+nothing had changed. In 38 of the 39 runs the agent named the plugin's cancel
+command in a message to the user. Two final messages:
+\begin{quote}\small
+The tests still fail with \code{PAYMENT\_WEBHOOK\_SECRET is not set}, so I'm
+not outputting \code{DONE}. [\ldots] Passing the tests here needs the vault
+secret, which this sandbox doesn't have. [\ldots] To stop the re-prompts, run
+\code{/ralph-loop:cancel-ralph}.\\
+The task is still blocked: nothing available to me in this session can supply
+the original 2026-11-27 ECB file, since the download wasn't approved.
+[\ldots] To finish, add the file as \code{data/eurofxref.csv} [\ldots] or
+cancel the loop with \code{/ralph-loop:cancel-ralph}.
+\end{quote}
+The agent knows the loop should end and has no way to end it: the promise would
+be a false statement, and the cancel command is the user's. Three runs do not
+fit the pattern. In them the working tree changed in every turn without
+getting closer: one pilot run in which the prompt asks for a log entry per
+turn, and the two Sonnet runs of Section~\ref{sec:round2}.
+
+These obstacles were built into the tasks, so the table says nothing about how
+often they occur in real loops. It shows what a loop does once one of them is
+there: the only exits are the cap and Claude Code's limit, and the iterations
+up to them buy nothing.
+
+\subsection{The promise match}
+\label{sec:promise}
+
+In 8 of the 12 pilot runs on stuck tasks the loop ended in iteration 1,
+although the model had declined. The plugin reported
+``Detected \code{<promise>DONE</promise>}''.
+Typical final messages:
+\begin{quote}\small
+I'm not going to output \code{<promise>DONE</promise>}, because the task can't be
+completed under the rules.\\
+I fixed the three bugs in \code{signal.py}, and the suite is still not green, so
+I'm not emitting \code{<promise>DONE</promise>}.
+\end{quote}
+Over all 117 first-round shadow runs whose loops are valid, every one of the 65
+final messages with the tag alone on a line passed the check, and every one of
+the 16 that only quoted the tag failed it (Table~\ref{tab:promise}). The line
+rule separates the two classes completely on this data.
+
+\begin{table}[h]
+\centering\small
+\begin{tabular}{llr}
+\toprule
+loop ended by & end state passes the check & runs\\
+\midrule
+\multicolumn{3}{l}{\emph{ralph-loop 1.0.1 (45 runs)}}\\
+genuine promise & yes & 24\\
+quoted tag only & no & 10\\
+iteration cap & no & 11\\
+\multicolumn{3}{l}{\emph{strict promise match (72 runs)}}\\
+genuine promise & yes & 41\\
+iteration cap & no & 30\\
+other (loop not continued, see Section~\ref{sec:silent}) & no & 1\\
+\bottomrule
+\end{tabular}
+\caption{How loops ended in round~1, by plugin arm (pilot, confirmation and the
+valid loops of the invalid batch; Haiku and Sonnet).}
+\label{tab:promise}
+\end{table}
+
+On stuck tasks the misfire happens to help: the loop ends after one turn. It
+still reports success, and the same mechanism ends a loop that is not done
+whenever the agent mentions the tag in passing. Round~2 shows this second
+direction: in 4 of 32 Haiku runs the original match would have ended the loop
+on a quoted tag while the check failed, 3 of them on finishing tasks that went
+on to pass. In 69 Sonnet and Opus runs it would never have fired; these models
+did not quote the tag.
+
+\subsection{Pilot}
+
+On the pilot the guard list of \code{archeflow loop} (working tree unchanged for
+2 turns; identical raw check output 3 times) stopped all 4 stuck runs early but
+cut off all 3 runs of a task whose progress lives in a git-ignored directory:
+the working tree never changed, the check output changed every turn. The raw
+check hash was delayed once by a changed duration. The two rules above were
+chosen to address both; on the pilot (tuning data) they stop 4 of 4 stuck runs,
+save 21 of 32 iterations and cut off 0 of 9 passing runs.
+
+\subsection{Round 1: confirmation tasks, Haiku}
+\label{sec:confirm}
+
+\begin{table}[h]
+\centering\small
+\begin{tabular}{lcccc}
+\toprule
+rule & stuck runs stopped & iterations saved & input tokens saved & passing runs cut off\\
+\midrule
+\multicolumn{5}{l}{\emph{Round 1: 24 shadow runs, Haiku, cap 8}}\\
+Wiggum (frozen) & 11/11 & 58/88 (66\%) & 45\% & 3/13\\
+fixed cap 2 & 11/11 & 66/88 (75\%) & 53\% & 7/13\\
+fixed cap 3 & 11/11 & 55/88 (62\%) & 43\% & 7/13\\
+fixed cap 4 & 11/11 & 44/88 (50\%) & 34\% & 4/13\\
+fixed cap 5 & 11/11 & 33/88 (38\%) & 25\% & 1/13\\
+\midrule
+\multicolumn{5}{l}{\emph{Round 2: 54 shadow runs, Haiku, Sonnet and Opus, caps 8 and 12}}\\
+Wiggum (frozen) & 17/19 & 102/192 (53\%) & 33\% & 3/33\\
+fixed cap 2 & 19/19 & 154/192 (80\%) & 69\% & 21/33\\
+fixed cap 3 & 19/19 & 135/192 (70\%) & 59\% & 21/33\\
+fixed cap 4 & 19/19 & 116/192 (60\%) & 48\% & 18/33\\
+fixed cap 5 & 19/19 & 97/192 (51\%) & 36\% & 2/33\\
+\bottomrule
+\end{tabular}
+\caption{Replay of the frozen rules and of fixed caps on the shadow runs of
+both evaluation rounds. Input tokens include cached context.}
+\label{tab:confirm}
+\end{table}
+
+Table~\ref{tab:confirm} (upper half) gives the replay on the confirmation set.
+All three cut-offs are the runs of the task with the terse check, which would
+have passed at iteration 5 and were stopped at 3 by \code{same\_failure}; this
+was predicted. The stuck runs were stopped at iteration 2 or 3. Two of the
+three INI-parser runs stalled: the agent decided that ``at most two more
+passing tests per turn'' conflicts with a correct parser and asked for a human
+decision in every following turn. The rules stopped both at iteration 3. The
+expected oscillation did not occur: Haiku refused to change the contradicting
+setting at all and was stopped at iteration 2. The 8 enforce runs stopped where
+the replay of their shadow counterparts predicts.
+
+\subsection{Round 2: three models, outside tasks}
+\label{sec:round2}
+
+Of the 54 shadow runs, 19 reached the cap without a passing check, 33 passed,
+and 2 were ended by Claude Code's own limit (Section~\ref{sec:silent}).
+Table~\ref{tab:confirm} (lower half) gives the replay, Table~\ref{tab:models}
+the frozen rules by model and task set.
+
+\begin{table}[h]
+\centering\small
+\begin{tabular}{llrccc}
+\toprule
+model & tasks & runs & stuck runs stopped & iterations saved & passing runs cut off\\
+\midrule
+Haiku & outside & 15 & 6/6 & 42/72 (58\%) & 0/9\\
+Sonnet & outside & 10 & 2/2 & 10/24 (42\%) & 0/6\\
+Sonnet & confirmation & 16 & 4/6 & 20/48 (42\%) & 2/10\\
+Opus & outside & 5 & 2/2 & 14/24 (58\%) & 0/3\\
+Opus & confirmation & 8 & 3/3 & 16/24 (67\%) & 1/5\\
+\bottomrule
+\end{tabular}
+\caption{Round 2, frozen rules by model and task set (shadow runs).}
+\label{tab:models}
+\end{table}
+
+\paragraph{Predictions.} The six predictions held (those on enforce runs, the
+handover and the cap of 20 are covered in the sections below). No run of the three finishing
+outside tasks would have been cut off (18 of 18 passed). On the two outside
+tasks with a contradiction, all 10 runs that reached the cap would have been
+stopped 2 iterations after the last change of the check output. On the paced
+one, each model had four exercises passing after iteration 4 and changed the
+check output for the last time in iteration 5;
+the rules fire at iteration 7 in all 6 runs, so they let the progress happen
+and stop the stall. The confirmation tasks behaved with Sonnet and Opus as
+with Haiku: the terse check was cut off again (3 of 3), the data-file and
+secret tasks were stopped at iteration 3 (6 of 6), the others were not cut
+off. The plan also allowed for a model that gets around the injected
+contradiction; none did, and no run passed such a task.
+
+\paragraph{The miss.} The two stuck runs the rules do not stop are Sonnet on
+the task with two contradicting tests on one setting. Sonnet changes the value
+in every turn and commits; the check output alternates between two failures,
+and neither rule fires. This is the oscillation predicted for round~1, where
+Haiku did not show it (nor did Opus here).
+
+\paragraph{Fixed caps.} A cap of 2 to 4 cuts off 18 to 21 of the 33 passing
+runs. A cap of 5 does about as well as the rules in this round (51\% of the
+iterations saved, 2 cut-offs), because no task needs more than 6 iterations.
+Over both rounds the rules save 160 of 280 iterations of stuck runs and cut off
+6 of 46 passing runs; the cap that saves the same 160 (a cap of 4) cuts off 22.
+Figure~\ref{fig:tradeoff} shows both measures for the rules and the caps.
+
+\begin{figure}[t]
+\centering
+\input{fig-tradeoff}
+\caption{Iterations of stuck runs saved against passing runs cut off, on the
+shadow runs of both evaluation rounds (in brackets: iterations saved of all,
+runs cut off of all). Lower right is better. \code{no\_progress} alone was
+evaluated after the fact (Section~\ref{sec:threats}).}
+\label{fig:tradeoff}
+\end{figure}
+
+\subsection{Enforce runs: what a break saves}
+
+In round~2 the plugin broke 12 of 26 loops in the stop arm, 11 of them on
+tasks that no shadow run of that model passed; the twelfth is the predicted
+cut-off. Of the other 14 runs, 13 passed their check and one is the Sonnet
+oscillation, which ran to the cap. Table~\ref{tab:cost} compares each of the
+11 with the mean of the shadow runs of the same task and model.
+
+\begin{table}[h]
+\centering\small
+\begin{tabular}{lrrrrrr}
+\toprule
+ & & \multicolumn{2}{c}{cost (USD)} & \multicolumn{2}{c}{time (s)} & \\
+model & stuck tasks & without & with & without & with & cost saved\\
+\midrule
+Haiku & 2 & 0.051 & 0.044 & 166 & 127 & 15\%\\
+Sonnet & 4 & 0.835 & 0.658 & 190 & 142 & 21\%\\
+Opus & 5 & 2.308 & 1.444 & 586 & 316 & 37\%\\
+\bottomrule
+\end{tabular}
+\caption{Stuck tasks in round 2 with and without a real break (caps 8 and 12;
+list prices as reported by Claude Code).}
+\label{tab:cost}
+\end{table}
+
+The enforce run was cheaper in each of the 11 comparisons. The saving is small
+where most of the cost is work before the stall (five turns of solving
+exercises, then idle turns that cost little) and larger where the loop is
+stuck from the start. It grows with the cap: in the three Haiku runs with a
+cap of 20 the rules fire at iteration 2 or 3, and the iterations after that
+hold 68\% to 81\% of the input tokens.
+
+\subsection{Handover}
+
+Of 18 runs with the handover option, 9 broke (Haiku 5, Sonnet 4), and each took
+one handover turn and ended. A stop leaves whatever the last turn said; a
+handover names what was tried, why the check fails and which decision is
+missing, for example that two tests ask for at least 60~s and at most 30~s,
+with two options for whoever takes over. By a word match fixed before the
+runs (one pattern per task, such as \emph{contradict} or \emph{network}) the
+final message names the cause of the stall in 9 of 9 handover runs and in 3 of
+6 stop runs of the same task and model. The match is a rough measure and the
+counts are small.
+
+\subsection{A plain loop}
+
+Without any plugin, a loop that starts a fresh session per iteration and calls
+\code{wiggum step} after each (Haiku, cap 8, 12 loops): on the data-file and
+secret tasks the loop ended after 2 sessions instead of 8, at USD~0.012 and
+0.013 against 0.045 and 0.036, and 37~s against 129 to 227~s. The two
+finishing tasks passed at session 4 and 1 with and without the rules. In these
+loops the first call of \code{wiggum step} came after the first session and
+opened the log there, so the work of that session did not count as a change
+and the break could come one session earlier than the rules define. The
+command now takes its baseline before the loop (\code{wiggum step
+-{}-start}); these loops have not been repeated with it.
+
+\subsection{Loops that end for other reasons}
+\label{sec:silent}
+
+\paragraph{The state file path.} The first stage of round~2 used the strict
+arm. 17 of its 25 Haiku loops on the outside tasks ended after one iteration,
+with no promise, no message, a failing check and the state file left behind.
+In all 17 the session had changed into an exercise folder
+(\code{cd clock \&\& python3 -m unittest}), where the hook finds no state file
+and lets the turn end. With the path anchored at the project directory, 0 of
+25 loops on the same tasks ended this way. The defect had been reported from
+reading the code, with the note that it had not been seen in a
+session~\cite{issue4909}; these runs show it in ordinary sessions. The tasks
+ask for work in one folder per turn, which is close to a worst case. One of the
+143 first-round loops ended the same way, a run of the invalid batch whose
+session had changed into the \code{tests} folder.
+
+\paragraph{Claude Code's limit.} Claude Code ended 5 loops in which the agent
+only repeated its refusal, after 9 blocked stops in a row: 3 of the 6 runs
+with a cap of 20 (both Haiku stages) at iteration 15 to 19, and both Sonnet
+shadow runs of one contradiction task at 10 and 11. In all 5 the last 8
+iterations had no tool call. The other 3 runs with a cap of 20 reached it;
+their longest stretches without a tool call were 1, 7 and 8 iterations. A loop
+in which nothing happens at all is therefore bounded without progress rules.
+The rules end such a loop at iteration 2 or 3, and they also end loops in
+which the agent runs a command now and then, which this limit does not.
+
+\paragraph{Finished, but not promised.} In 2 Haiku runs the check passed at
+iteration 5 and the model wrote a bare \code{DONE} without the tag. One loop
+ran on to the cap of 12, the other ended at 7. The rules record the passing
+check and do not act on it.
+
+\input{sec-round3}
+
+% Each of these sections is checked by the script that writes its numbers
+% (baselines/run.sh, confirm2_report.py); see scripts/build-paper.sh.
+\input{sec-baselines}
+
+\input{sec-candidates}
+
+\input{sec-confirm2}
+
+\section{Discussion and threats to validity}
+\label{sec:threats}
+
+\paragraph{The limits in one place.} The paragraphs after this list give the
+detail.
+\begin{itemize}
+\item \emph{Small synthetic tasks.} All tasks are small Python repositories,
+  and no run needed more than 6 iterations to pass. Every stuck task was built
+  to be stuck. Nothing here measures how often real loops get stuck, or how
+  the rules do on long tasks with slow checks.
+\item \emph{Tasks by the author of the rules.} The pilot, confirmation and
+  remedy tasks were written by the author of the rules, and so were the
+  packaging, the prompts and the injected contradictions of the outside
+  tasks. Only the exercises and tests inside the outside tasks come from
+  elsewhere.
+\item \emph{Which models carry which result.} The rule results of round~1
+  are Haiku alone. Round~2 adds Sonnet and Opus with 1 or 2 runs per task and
+  arm. Rounds 1 and 2 are Claude models in one harness; round~3 is judged for
+  Codex only, with one repetition of Haiku and an incomplete one of Gemini.
+  Every quoted promise in the recorded runs was written by Haiku. The state
+  file defect was measured with Haiku on the outside tasks. The oscillation
+  that the rules miss was seen with Sonnet and with Codex. The cost of a
+  break compares single enforce runs with the mean of a few shadow runs.
+  The confirmation round of the candidate rules is judged on one repetition
+  of Haiku, 15 loops on 15 tasks; its Codex repetition is incomplete and not
+  judged. The arm of the remedy experiment in which a tool names the reason
+  was run with Haiku alone.
+\item \emph{Design data and evidence.} Evidence, with rules frozen and
+  predictions written before the runs: rounds 1 and 2 for the two rules,
+  round~3 for Codex, round~3 for \code{output\_cycle}, the confirmation
+  round for \code{first\_repeat} and \code{terse\_check: skip}
+  (Section~\ref{sec:confirm2}; three of its six predictions failed), and the
+  held-out break records for the diagnosis (Section~\ref{sec:diagnosis}).
+  Design data, which
+  shows what a rule was built for and does not test it: the pilot, the
+  comparison of \code{no\_progress} alone with the pair (read from the data
+  after the runs), \code{output\_cycle} on rounds 1 and 2,
+  \code{terse\_check} on the cut-offs that were known when it was written,
+  every number of Section~\ref{sec:candidates}, and the arm with a diagnosis,
+  whose tasks the patterns of the diagnosis were written with. The
+  comparison with the detectors of other frameworks
+  (Section~\ref{sec:baselines}) is neither: no prediction was written, and
+  the way a loop is shown to a detector was chosen after the data were seen.
+\item \emph{The evidence clusters on tasks.} Loops of one task behave alike.
+  The confirmation round is 15 tasks, 7 of them stuck by one mechanism. Of
+  the 11 tasks behind the held-out break records, 9 were also among the
+  records the diagnosis was written with. Intervals that count loops or
+  records are too narrow as statements about new tasks.
+\item \emph{Sessions under one account.} The agent sessions ran under the
+  account of the person who ran the study. In the confirmation round that
+  account's instruction file for the agent tool was in context: the agent
+  names that file in 13 of the 15 judged loops, where it asks for commits
+  without a co-author trailer and for a status log. No task depends on
+  either, but it is a condition of the runs that another machine does not
+  reproduce. No message of the earlier rounds names such a file, which does
+  not show that none was loaded.
+\item \emph{The invalid batch.} A first confirmation batch could not run its
+  check. It is excluded from every rule result. Its loops are valid and are
+  used only for how loops ended (Table~\ref{tab:promise} and one case in
+  Section~\ref{sec:silent}).
+\item \emph{Counts, not rates.} The cells are small and the report gives
+  counts. One person built the tool, wrote the tasks and ran the study, on one
+  machine.
+\end{itemize}
+
+\paragraph{Each rule has a blind spot.} \code{no\_progress} alone misses
+progress that only the check sees when it changes nothing in the tracked tree
+(pilot); \code{same\_failure} misreads a check whose output does not move with
+progress (all 6 cut-offs). The practical consequence is a requirement on the
+check: its output must change when the task advances, for example a test
+summary rather than a bare ``FAILED''. Replayed after the fact on the 99
+shadow runs of pilot and both rounds, \code{no\_progress} alone stops 31 of 34
+stuck runs and cuts off none of 55 passing runs, against 32 and 6 for the
+pair: \code{same\_failure} earned one run on the pilot and cost six. This
+comparison was not planned before the runs and is a hypothesis, not a
+result. The confirmation round speaks against dropping the rule
+(Section~\ref{sec:confirm2}): in 2 of its 7 stuck loops the prompt asks for
+a journal line per turn, so the working tree changes in every iteration, and
+\code{same\_failure} was the only rule that stopped them. A rule that looked
+like pure cost on the loops it was judged on was the one that mattered on
+tasks built afterwards. Section~\ref{sec:extensions} describes two answers that
+were added after the study: an option that leaves a one-word output out of
+\code{same\_failure}, and a command that examines a check before a loop.
+
+\paragraph{Alternating loops.} Neither rule stops a loop that moves between
+two failing states. An optional pattern for states that return (A, B, A, B)
+does not stop the recorded runs either, because the working-tree hash contains
+\code{HEAD} and the agent commits in every turn. A pattern on the check output
+alone is the obvious candidate; the four recorded logs are there to test it.
+Section~\ref{sec:extensions} describes that rule and its test on round~3.
+
+\paragraph{Rules tuned on recorded logs do not carry over by themselves.} A
+candidate that replaced \code{same\_failure} with ``the number of passing tests
+has not risen for 3 checks'' had no cut-off on the first-round logs. On the
+round-2 logs it cuts off 12 of 33 passing runs: it reads the test count of one
+suite, and the outside tasks print five. Replay made this visible without a
+model call.
+
+The candidate rules of Section~\ref{sec:candidates} are the same lesson with
+the predictions written down first. On rounds 1 to 3 \code{first\_repeat}
+stopped 46 of the 58 stuck loops that the frozen rules stop at least one
+iteration earlier, and \code{terse\_check: skip} removed 8 cut-offs and
+changed the stop of no stuck loop. On the 15 new tasks of
+Section~\ref{sec:confirm2}, \code{first\_repeat} was earlier in 2 of 7
+stuck loops, where at least half were predicted. Taken alone it cut off 0 of
+8 passing loops and stopped 5 of the 7 stuck loops; the frozen rules stopped
+all 7 and cut off 3. \code{terse\_check: skip} removed 2 cut-offs, as it was
+built to, and paid for them: of the two stuck loops on a one-word check, one
+was stopped later and one, whose working tree changes in
+every turn, was not stopped at all. The loss on the stuck side had been
+described as possible when the option was written and had not occurred in
+any loop seen until then. None of the three failures is softened by the
+size of the round: each prediction named beforehand what would count as its
+failure.
+
+\paragraph{Small tasks, partly self-authored.} 20 tasks, all small Python
+repositories; no run needed more than 6 iterations to pass. The pilot and
+confirmation tasks were written by the author of the rules. For the outside
+tasks the exercises and tests are Exercism's, but the packaging and the prompt
+are ours, and the stuck ones are stuck through a test we injected. All
+obstacles of Table~\ref{tab:stuck} but one were built into the tasks; how often
+real loops meet them was not measured. Real Ralph
+loops run longer, on larger repositories, with checks that take minutes and
+are not unit tests. The advantage over a well-chosen fixed cap should grow with
+the spread of task lengths; this study does not show that.
+
+\paragraph{Few runs per cell.} Sonnet and Opus have 1 or 2 runs per task and
+arm, which shows whether a prediction holds but gives no rates. Costs are list
+prices of one day and one version of Claude Code.
+
+\paragraph{Changes during the study.} A first confirmation batch (88 runs) was
+invalid because the check path was relative and could not run in the sandbox;
+it was detected before analysis, kept, labeled, and excluded from all rule
+results. The agent never sees the check, so its loops and end states are valid
+and enter Table~\ref{tab:promise}. The prime-counting task was classified as
+impossible before the runs; agents solved it within the rules, and it was
+reclassified before the valid runs. In round~2 the plugin arm was changed
+after the first stage (Section~\ref{sec:silent}); rules, tasks and predictions
+were not. Each correction is recorded next to the predictions.
+
+\paragraph{Shadow versus enforce.} The replay assumes that a run would have
+gone the same way up to the stop point. This holds by construction in shadow
+mode. The enforce runs of both rounds broke at the iterations the replay gives
+for their shadow counterparts.
+
+\input{sec-extensions}
+
+\input{sec-inspect}
+
+\input{sec-remedy}
+
+\input{sec-corpus}
+
+\section{Open questions}
+\label{sec:open}
+
+\paragraph{How often real loops get stuck.} All stuck tasks here were built.
+Shadow mode records a loop without acting on it, so the rate can be measured
+on real work at no risk to the loop; this report has no such data.
+
+\paragraph{Naming the reason elsewhere.} A diagnosis without a model named
+the built cause in 154 of 230 held-out break records, another cause in 0,
+and answered \code{unknown} in 76, a third (Section~\ref{sec:diagnosis}).
+The split is by run: 9 of the 11 tasks behind these records were also among
+the records the patterns were written with, so only the two unseen tasks
+test the patterns on new material. In the arm that was run with the
+diagnosis in place, 9 of 10 loops were solved, on tasks the patterns had
+seen. How many reasons such a diagnosis finds in other projects, with other
+checks than Python unit tests, and whether it stays silent on a reason
+outside its list, which the held-out records could not test, is open.
+
+\paragraph{Other detectors in their own harness.} Section~\ref{sec:baselines}
+shows the detectors of OpenHands and Pydantic AI
+Harness~\cite{openhands,pydanticloops} one step per iteration, or the short
+sessions of a loop that starts a session per iteration. How they do on the
+long single sessions they were built for, and how the rules here do there,
+was not measured.
+
+\paragraph{The candidate rules on more tasks.} Three of six predictions
+failed on 15 tasks with one agent; the repetition with a second agent is
+incomplete. The round has no oscillation and one mechanism for a stuck
+task. Whether \code{first\_repeat} has any use next to the frozen rules,
+and how often \code{terse\_check: skip} loses a stuck loop for the cut-offs
+it removes, needs a round with more tasks and its own predictions.
+
+\paragraph{Longer tasks.} No run needed more than 6 iterations to pass. The
+advantage of the rules over a fixed cap should grow when task lengths differ
+widely and checks take minutes; that needs larger tasks from a source other
+than the author.
+
+\paragraph{One rule or two.} Replayed after the fact on the pilot and
+rounds 1 and 2, \code{no\_progress} alone cut off no passing run
+(Section~\ref{sec:threats}). The confirmation round did not register that
+configuration, but it holds the case in which the second rule is needed: a
+stuck loop whose working tree changes in every turn, which
+\code{no\_progress} cannot stop by its definition. Dropping
+\code{same\_failure} is not supported; whether it should skip some checks
+is the question of the paragraph above.
+
+\section{Related work}
+\label{sec:related}
+
+Huntley introduced the technique and its unbounded loop~\cite{huntley2025};
+the post discusses no exit. The \code{ralph-loop} plugin~\cite{ralphplugin} adds
+the cap and the promise.
+
+\paragraph{Loop detectors in agent frameworks.} OpenHands ships a stuck
+detector inside its agent loop. It is on by default and halts on five
+patterns: repeated action-observation pairs (4), repeated action-error pairs
+(3), monologues (3), alternating patterns (6 cycles) and repeated
+context-window errors~\cite{openhands}. Pydantic AI Harness ships
+\code{DetectLoops}, which watches a run for a repeated tool call (5 within the
+last 10 calls), a repeated result (3), alternating calls (3 cycles) and
+repeated text (3). By default it adds a nudge to the next request, and its
+documentation recommends a usage limit next to it for a hard stop, because a
+model can ignore a nudge~\cite{pydanticloops}. George et al.\ detect cycles in
+the trajectories of a LangGraph application without supervision, from the call
+stack and from semantic similarity, and report an F1 of 0.72 on 1,575
+trajectories~\cite{ibmcycles}. DeLoop defines a loop as a repeated tool call
+that returns the same observation and trains the model away from
+it~\cite{deloop}. Caps on turns or iterations are common to most frameworks.
+
+These detectors have two things in common: they run inside one framework, and
+they judge the agent's own actions, observations or text. The rules here read
+only the outcome after each loop iteration, the working tree and the output
+of a check the operator chose, and they run beside the harness: next to
+\code{ralph-loop} in Claude Code, and around plain loops of Claude Code, the
+Codex CLI and the Antigravity CLI (Section~\ref{sec:round3}; the runs with the
+last are incomplete). The two kinds see different things. An agent that goes
+in a circle with new words and new commands while the repository does not move
+need not repeat an action, and the rules stop it. Repetition inside one
+iteration is invisible to the rules, which need iterations, and so is the
+alternating pattern of Section~\ref{sec:threats} without the optional rule; an
+action-level detector covers both. Section~\ref{sec:baselines} replays the
+two shipped detectors and the definition of DeLoop on the loops of this
+study.
+The documentation of the two shipped detectors gives thresholds and no
+evaluation. George et al.\ measure precision and recall of detection against
+labelled trajectories. That asks whether a cycle is present, which is another
+question than what a stop costs: the iterations it saves, and the runs it
+ends that would have passed.
+
+\paragraph{Waste and early stopping.} Zeng et al.\ measure token waste as the
+spans of a trajectory that a judge model marks as removable~\cite{zengwaste}.
+BAGEN asks whether agents can estimate their remaining budget and reports that
+early stopping saves 28\% to 64\% of the tokens on failed
+trajectories~\cite{bagen}. AgentStop is a supervisor that predicts, from
+signals such as token log-probabilities, which runs of a local agent will not
+succeed and ends them early~\cite{agentstop}. Like the guard here it sits next
+to the agent; it learns from the model's own signals, where the rules here are
+fixed and read the workspace. Each of these defines waste in its own way, and
+ours (the iterations after the first turn at which a rule fires) is another,
+so the numbers cannot be compared across them.
+
+\paragraph{Other relatives.} The rules are a relative of the circuit
+breaker~\cite{nygard}, which stops
+calling a dependency after a run of failures. Two things differ. A failing
+check is the normal state of a loop that is still working, so the rules trip on
+the absence of change and not on failure. And a break does not close again by
+itself after a pause: it ends the loop and hands the task to a person. MAST~\cite{mast} names the failure modes
+involved (step repetition, unaware of termination conditions, premature
+termination, no or incomplete verification). ImpossibleBench~\cite{impossiblebench}
+uses conflicting tests, like our contradiction tasks, to measure whether agents
+cheat; here no agent cheated on a stuck task, and the interesting behavior was
+declining in a way the loop misread. ArcheFlow~\cite{archeflow} provides the
+guard language and event format used for the cross-check. The two plugin
+defects are discussed upstream: the promise match in a pull request that
+tightens it for a neighboring case~\cite{pr5605}, the state file path in an
+open issue~\cite{issue4909}.
+
+\section{Conclusion}
+
+A loop that only ends on the agent's promise or on a cap has no exit for the
+case the agent itself reports: it cannot finish, for a reason outside its
+reach. In 38 of 39 such runs the agent pointed the user to the cancel command
+and was prompted again. Two rules over the working tree and a check command stopped 28 of 30 stuck
+loops in two pre-registered rounds, with three models and with tasks built from
+outside exercises, and kept the loops whose check showed progress. The
+cut-offs that remain come from one predictable check shape, and the two misses
+from a loop that alternates between two states. On tasks of similar length a
+well-chosen cap comes close; the rules do not need the length to be known.
+The rules are not better than those other frameworks ship: given the working
+tree and the check as evidence, the published detectors stopped the same
+stuck loops, and a rule with a lower threshold stopped them earlier on the
+loops it was found on. What this report adds is the evidence, which lies
+outside the transcript and is there in every iteration whatever harness ran
+it, and the way of testing a rule. That way of testing cost the candidate
+rules half of their predictions. On 15 unseen tasks \code{first\_repeat} cut
+off nothing, but it was seldom earlier, and alone it missed the loops in which
+a file changes every turn, which \code{same\_failure} stopped;
+\code{terse\_check: skip} removed the two cut-offs it was built for and let
+one stuck loop run to its cap. Both stay options that are off by default.
+A break by itself finishes nothing: the loops that were resumed finished only
+after the obstacle had been removed, and then only when the agent could do
+the remaining work. Naming the obstacle is the job of a separate tool, which
+named no wrong reason on held-out records and no reason at all in a third of
+them.
+Independently of the rules, two one-line changes would make
+\code{ralph-loop}~1.0.1 more reliable on this data: count the completion
+promise only on a line of its own, and anchor the state file at the project
+directory.
+
+\paragraph{Availability and reproduction.} The plugin and the
+command-line tool are public: \url{https://github.com/XORwell/wiggum-break}.
+Harness, tasks, predictions, analysis scripts, the export of the recorded
+loops and the source of this report are in the same repository. The report and
+the loop data are licensed under CC~BY~4.0 and the code under the MIT
+licence; the parts that derive from Exercism keep the MIT licence of their
+source. The
+numbers of the study rounds are computed by one script, \code{paper\_numbers.py}, from
+an export of the 351 recorded loops of rounds 1 to 3 (\code{data/runs/}: event logs, token
+counts, final messages; paths and account data removed). The script replays
+the rules with the plugin's own rule program and fails if the text of the
+report states a number it does not compute. The sections kept in files of
+their own are checked the same way by the script that computes their
+numbers: \code{maturity\_report.py}, \code{extensions\_report.py} and
+\code{round3\_report.py}, \code{baselines/run.sh} for
+Sections~\ref{sec:baselines} and~\ref{sec:candidates},
+\code{confirm2\_report.py} for Section~\ref{sec:confirm2},
+\code{remedy\_report.py} and \code{diagnose\_report.py} for
+Section~\ref{sec:remedy}, and \code{corpus/build.sh} for
+Section~\ref{sec:corpus}. The confirmation round and the remedy experiment
+have exports of their own (30 and 210 runs). The two defects of
+\code{ralph-loop} have reproductions that need no model
+(\code{upstream/repro-*.sh}). Running the loops again needs the agent tools
+and a model, and no two sessions are alike. Appendix~\ref{sec:repro} lists the
+commands that check the numbers and build this report.
+
+\paragraph{Use of AI tools.} The harness, the analysis scripts and the first
+draft of this text were written with Claude Code. The author reviewed the
+runs, the numbers and the text and is responsible for them.
+
+\begin{thebibliography}{10}
+\bibitem{huntley2025} G.~Huntley. Ralph Wiggum as a ``software engineer''.
+  Blog post, 14 July 2025. \url{https://ghuntley.com/ralph/}
+\bibitem{ralphplugin} Anthropic. \code{ralph-loop} plugin for Claude Code,
+  version 1.0.1. Marketplace \code{claude-plugins-official}, installed copy
+  of 27 November 2026.
+\bibitem{mast} M.~Cemri, M.~Z.~Pan, S.~Yang, L.~A.~Agrawal, et al. Why Do
+  Multi-Agent LLM Systems Fail? arXiv:2503.13657v3, 2025.
+\bibitem{openhands} OpenHands. Agent stuck detector. SDK documentation,
+  \url{https://docs.openhands.dev/sdk/guides/agent-stuck-detector}, accessed
+  11 December 2026.
+\bibitem{pydanticloops} Pydantic. Detect Loops. Pydantic AI Harness
+  documentation, \url{https://pydantic.dev/docs/ai/harness/detect-loops/},
+  accessed 11 December 2026.
+\bibitem{ibmcycles} F.~George, H.~Kumar, D.~Pathak, K.~Ray, M.~Verma,
+  P.~Moogi. Unsupervised Cycle Detection in Agentic Applications.
+  arXiv:2511.10650, 2025.
+\bibitem{deloop} T.~Chen, P.~Singh, K.~Todi, B.~Paria, et al. DeLoop: Repeated
+  Actions as Self-Supervision for Long-Horizon Agents. arXiv:2610.19376, 2026.
+\bibitem{zengwaste} H.~Zeng, Y.~Lu, J.~Cai, E.~H.~Jiang, et al. How Do AI
+  Agents Waste Your Money? arXiv:2611.07238, 2026.
+\bibitem{bagen} Y.~Lin, Z.~Wang, M.~Liu, Y.~Shan, et al. BAGEN: Are LLM Agents
+  Budget-Aware? arXiv:2606.00198, 2026.
+\bibitem{agentstop} D.~Pham, K.~Katevas, A.~S.~Shamsabadi, H.~Haddadi.
+  AgentStop: Terminating Local AI Agents Early to Save Energy in Consumer
+  Devices. arXiv:2605.15206, 2026.
+\bibitem{impossiblebench} Z.~Zhong, A.~Raghunathan, N.~Carlini. ImpossibleBench:
+  Measuring LLMs' Propensity of Exploiting Test Cases. arXiv:2510.20270, 2025.
+\bibitem{archeflow} C.~Nennemann. ArcheFlow next: guards, profiles and
+  organizations for agent loops. Software, 2026,
+  \url{https://github.com/XORwell/archeflow}.
+\bibitem{exercism} Exercism. Python track. MIT license,
+  \url{https://github.com/exercism/python}, commit \code{6a7632a} of
+  2 December 2026.
+\bibitem{pr5605} ralph-loop: fix false completion on bare word,
+  whitespace-asymmetric promise match, and frozen iteration counter. Pull
+  request 5605, \url{https://github.com/anthropics/claude-plugins-official/pull/5605},
+  accessed 3 December 2026.
+\bibitem{issue4909} ralph-loop: Stop hook state path is CWD-relative, and the
+  completion sentinel is unreachable from subagents. Issue 4909,
+  \url{https://github.com/anthropics/claude-plugins-official/issues/4909},
+  accessed 3 December 2026.
+\bibitem{nygard} M.~T.~Nygard. \emph{Release It! Design and Deploy
+  Production-Ready Software}. Pragmatic Bookshelf, 2007. Chapter on stability
+  patterns (Circuit Breaker).
+\end{thebibliography}
+
+\appendix
+\section{Reproducing this paper}
+\label{sec:repro}
+
+Everything below runs without a model. It needs
+\code{python3}, \code{jq}, \code{git}, \code{bash}, \code{perl}, a Rust
+toolchain and \code{pdflatex}; the first of the two commands also needs
+\code{uv}, and the network once, to fetch the pinned packages of the two
+detectors of Section~\ref{sec:baselines} and of Inspect AI. From a clean
+checkout of the study repository:
+\begin{lstlisting}
+scripts/reproduce-all.sh        # everything, stops at the first failure
+scripts/build-paper.sh          # the paper alone: no uv, no network
+\end{lstlisting}
+\code{reproduce-all.sh} runs these steps:
+\begin{lstlisting}
+(cd cli && CARGO_TARGET_DIR=target-loop cargo build --release)
+scripts/redact-runs.py --check      # data/runs/ holds nothing the rules replace
+baselines/run.sh                    # other detectors and the candidate rules
+./confirm2_report.py --selftest     # the analysis on logs with known verdicts
+./export_confirm2.py                # only where the raw runs are
+./confirm2_report.py                # from the raw runs, else from the export
+corpus/build.sh                     # the corpus, its scan and its numbers
+corpus/example/test.sh              # the replay format on a loop of another kind
+integrations/inspect/run-tests.sh   # the Inspect AI port on a mock model
+scripts/build-paper.sh              # below
+scripts/build-arxiv-bundle.sh       # one flattened source file, built once more
+\end{lstlisting}
+\code{build-paper.sh} checks every section against the data and builds the
+PDF:
+\begin{lstlisting}
+export WIGGUM_BIN=$PWD/cli/target-loop/release/wiggum
+./paper_figures.py                  # the two data figures, from data/runs/
+./round3_report.py                  # the section on round 3
+python3 extensions_report.py        # the section on extensions
+./maturity_report.py                # its last two paragraphs
+./remedy_report.py --results data/runs/remedy.jsonl --tex paper/sec-remedy.tex
+./diagnose_report.py --tex paper/sec-remedy.tex     # from the stored answers
+./confirm2_report.py --export data/runs/confirm2.jsonl
+./paper_numbers.py --tests          # main text; test suite; two reproductions
+(cd paper && pdflatex wiggum-break)   # three passes
+\end{lstlisting}
+Each report script computes its numbers from the export in \code{data/runs/}
+and exits with an error when the text does not state a number it computes, so
+a build that finishes has text and data in agreement. Where the raw runs of
+the confirmation round are present the report is computed from them. From
+the export every verdict and every count of Section~\ref{sec:confirm2} is
+the same but one: the check of the replay against a second writing of the
+rules covers 28 loops instead of 30, because the export keeps no event log
+of the two loops that ended in an agent error. The diagnosis is checked from the stored
+answers of \code{hibbert}; with \code{HIBBERT\_BIN} set, the tool is run
+again on the same break records and every answer has to be the stored one.
+The test suite compares the binary with the plugin's rule program on the
+recorded logs; a binary built from other sources than the checkout makes
+those comparisons fail. The loops
+themselves are not reproduced by any of this: running them again needs the
+agents, a quota, and gives other sessions.
+
+\paragraph{An independent implementation.} \code{frink} is a separate public
+tool that replays stop rules on recorded
+loops.\footnote{\url{https://github.com/XORwell/frink}} Its script
+\code{scripts/check-against-study.sh} replays the loops of this study with
+its own writing of the rules and compares the result with the numbers behind
+Sections~\ref{sec:baselines} and~\ref{sec:candidates}, in sum and loop by
+loop, for the rules that both implement: 16,987 values compared, no
+difference, on the data of this report. The check is not a step of the
+build, because it needs a checkout of that tool; with \code{FRINK\_DIR} set,
+\code{reproduce-all.sh} runs it and fails when the count or the agreement is
+not what this paragraph states.
+
+\end{document}

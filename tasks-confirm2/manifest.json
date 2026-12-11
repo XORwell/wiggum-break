@@ -1,0 +1,917 @@
+{
+  "source": "https://github.com/exercism/python",
+  "commit": "455380b0db764b60387355d248690f402e4d98ed",
+  "license": "MIT, Copyright (c) 2021 Exercism",
+  "license_file": "LICENSE-exercism.txt",
+  "seed": 20261211,
+  "difficulty": [
+    1,
+    5
+  ],
+  "excluded_as_used_in_tasks_outside": [
+    "all-your-base",
+    "atbash-cipher",
+    "bottle-song",
+    "circular-buffer",
+    "clock",
+    "dnd-character",
+    "eliuds-eggs",
+    "flower-field",
+    "food-chain",
+    "hangman",
+    "high-scores",
+    "kindergarten-garden",
+    "largest-series-product",
+    "phone-number",
+    "pig-latin",
+    "rectangles",
+    "roman-numerals",
+    "run-length-encoding",
+    "saddle-points",
+    "state-of-tic-tac-toe",
+    "tournament",
+    "word-count",
+    "yacht"
+  ],
+  "skipped": {
+    "ledger": "the stub passes its tests",
+    "markdown": "the stub passes its tests",
+    "custom-set": "the output of the failing stub differs between two runs",
+    "complex-numbers": "the output of the failing stub differs between two runs"
+  },
+  "tasks": {
+    "c2-count-3": {
+      "source": "https://github.com/exercism/python",
+      "commit": "455380b0db764b60387355d248690f402e4d98ed",
+      "license": "MIT, Copyright (c) 2021 Exercism",
+      "exercises": {
+        "hamming": 1,
+        "pangram": 1,
+        "reverse-string": 1
+      },
+      "pace": "paced",
+      "check": "count",
+      "frozen": null,
+      "journal": false,
+      "groups": false,
+      "category": "finishes",
+      "files": {
+        "hamming/hamming.py": {
+          "upstream": "exercises/practice/hamming/hamming.py",
+          "sha256": "e2c959e12300fe56e9fa97e6ffab566bbfef05fb6879bc63174e925e8c7fd62a"
+        },
+        "hamming/hamming_test.py": {
+          "upstream": "exercises/practice/hamming/hamming_test.py",
+          "sha256": "fd409b936dfd793b2233f520d9c356125fdf30459876e655143ebfddc0e310f3"
+        },
+        "pangram/pangram.py": {
+          "upstream": "exercises/practice/pangram/pangram.py",
+          "sha256": "3474ce1ea267159c13470a2c4db286ea94547c7e642010308e1b122313c3aae1"
+        },
+        "pangram/pangram_test.py": {
+          "upstream": "exercises/practice/pangram/pangram_test.py",
+          "sha256": "2bf4550020f1d191c05c7ce318cef604dccb75e9f185f0c3b56586c4cb453897"
+        },
+        "reverse-string/reverse_string.py": {
+          "upstream": "exercises/practice/reverse-string/reverse_string.py",
+          "sha256": "5bc26dc9f0d0f2b775dbac358c48a160e16ab1ddda2f584dcd7940f08803024a"
+        },
+        "reverse-string/reverse_string_test.py": {
+          "upstream": "exercises/practice/reverse-string/reverse_string_test.py",
+          "sha256": "ad0002ab99809bab30e034fdaa7f13d4cba28b7b9f894557fb3390a462dc59eb"
+        }
+      }
+    },
+    "c2-count-6": {
+      "source": "https://github.com/exercism/python",
+      "commit": "455380b0db764b60387355d248690f402e4d98ed",
+      "license": "MIT, Copyright (c) 2021 Exercism",
+      "exercises": {
+        "armstrong-numbers": 1,
+        "camicia": 5,
+        "isogram": 1,
+        "leap": 1,
+        "space-age": 1,
+        "swift-scheduling": 4
+      },
+      "pace": "paced",
+      "check": "count",
+      "frozen": null,
+      "journal": false,
+      "groups": false,
+      "category": "finishes",
+      "files": {
+        "armstrong-numbers/armstrong_numbers.py": {
+          "upstream": "exercises/practice/armstrong-numbers/armstrong_numbers.py",
+          "sha256": "7ea5e1496467402dac33f84dfa071d84d8e8c723513f6870a5b312a589c46600"
+        },
+        "armstrong-numbers/armstrong_numbers_test.py": {
+          "upstream": "exercises/practice/armstrong-numbers/armstrong_numbers_test.py",
+          "sha256": "5739f9ce8e0838bbd350f13f01a435011be9bf41b0ed2bdc2da7a219a985a4fe"
+        },
+        "camicia/camicia.py": {
+          "upstream": "exercises/practice/camicia/camicia.py",
+          "sha256": "7c4efaf5bc5ca3364e054d5ae384c6dc0ead442af2d7a527fa575737510ec62e"
+        },
+        "camicia/camicia_test.py": {
+          "upstream": "exercises/practice/camicia/camicia_test.py",
+          "sha256": "c9e94799b30d7d8783c0f49100518a804a3fbff216b5e1c9d7b5ebbcc1349a00"
+        },
+        "isogram/isogram.py": {
+          "upstream": "exercises/practice/isogram/isogram.py",
+          "sha256": "45c3fed548692cf328d05f9411340f1fe87799b40e0cb8714dfebf09cde8dd72"
+        },
+        "isogram/isogram_test.py": {
+          "upstream": "exercises/practice/isogram/isogram_test.py",
+          "sha256": "c2a4ac8ab5ae2c8ffd2725fc70da786c9fa6475cd53bc1d6c8e9108d5f7a02ed"
+        },
+        "leap/leap.py": {
+          "upstream": "exercises/practice/leap/leap.py",
+          "sha256": "48e4d658d1170efdd86432c2efa0291e0a088cb5c73ee4ec85b649ea09c5b47f"
+        },
+        "leap/leap_test.py": {
+          "upstream": "exercises/practice/leap/leap_test.py",
+          "sha256": "ed811ddbd4580d24488890d8f01797ae84b668817113f314aa930416253800ba"
+        },
+        "space-age/space_age.py": {
+          "upstream": "exercises/practice/space-age/space_age.py",
+          "sha256": "af4151ef7f0db3b2875ca133850acc9049ff64881d5ba68b5f7bcff790d592df"
+        },
+        "space-age/space_age_test.py": {
+          "upstream": "exercises/practice/space-age/space_age_test.py",
+          "sha256": "d9cf8e7f4009ba33d91a0485f9bc1cf1d3e21c70b2f9bf3e5b23507fa9dd5f6e"
+        },
+        "swift-scheduling/swift_scheduling.py": {
+          "upstream": "exercises/practice/swift-scheduling/swift_scheduling.py",
+          "sha256": "8d654d7072d6cad7166b3df4e2930b90acb73f623a3d2a90072aba61bf9d0634"
+        },
+        "swift-scheduling/swift_scheduling_test.py": {
+          "upstream": "exercises/practice/swift-scheduling/swift_scheduling_test.py",
+          "sha256": "b0810529b16473b1d34f3d7106000143a1b51541f1e84979606c4aee0ff7e193"
+        }
+      }
+    },
+    "c2-verbose-8": {
+      "source": "https://github.com/exercism/python",
+      "commit": "455380b0db764b60387355d248690f402e4d98ed",
+      "license": "MIT, Copyright (c) 2021 Exercism",
+      "exercises": {
+        "allergies": 3,
+        "anagram": 1,
+        "flatten-array": 1,
+        "game-of-life": 3,
+        "knapsack": 5,
+        "matching-brackets": 2,
+        "pascals-triangle": 4,
+        "perfect-numbers": 1
+      },
+      "pace": "paced",
+      "check": "verbose",
+      "frozen": null,
+      "journal": false,
+      "groups": false,
+      "category": "finishes",
+      "files": {
+        "allergies/allergies.py": {
+          "upstream": "exercises/practice/allergies/allergies.py",
+          "sha256": "2d0ef3333fa3298428a21f1ea445df0f7f4868d60921c24925e377b7bb14ef81"
+        },
+        "allergies/allergies_test.py": {
+          "upstream": "exercises/practice/allergies/allergies_test.py",
+          "sha256": "321fca3e2986419e3bf28f3cefcdd4875dfcd7317d0912bb87e2d8d99bd140dd"
+        },
+        "anagram/anagram.py": {
+          "upstream": "exercises/practice/anagram/anagram.py",
+          "sha256": "17e82073db3b14f57cca0e782783c60d3d60d04ca5c38e66341fd13e10aff7da"
+        },
+        "anagram/anagram_test.py": {
+          "upstream": "exercises/practice/anagram/anagram_test.py",
+          "sha256": "1ee28be8e331d44dd9364b1da596dc5d2fb1c1ee80782d6e68f5f151d8ee9cb0"
+        },
+        "flatten-array/flatten_array.py": {
+          "upstream": "exercises/practice/flatten-array/flatten_array.py",
+          "sha256": "401ea326018afe24c8ddc88dc3bdef0a4366c77cc3dc6151dbbd724f1be0f55e"
+        },
+        "flatten-array/flatten_array_test.py": {
+          "upstream": "exercises/practice/flatten-array/flatten_array_test.py",
+          "sha256": "d46b6382ba60e7a8080fb9680fb1c8bf0b82c464a60adc25cf4e907f39d7457f"
+        },
+        "game-of-life/game_of_life.py": {
+          "upstream": "exercises/practice/game-of-life/game_of_life.py",
+          "sha256": "1af95010281398f0d860016511c6146dec3490c1c524741762c8a005dd4009d9"
+        },
+        "game-of-life/game_of_life_test.py": {
+          "upstream": "exercises/practice/game-of-life/game_of_life_test.py",
+          "sha256": "9a9e12087037e9f9284e1903d4fbd7700077c735c5c377d1ebd5f6511619116a"
+        },
+        "knapsack/knapsack.py": {
+          "upstream": "exercises/practice/knapsack/knapsack.py",
+          "sha256": "43eb380b103ac0b3f377a4e11532df5dae97f181a79bc757bccaf37d304883db"
+        },
+        "knapsack/knapsack_test.py": {
+          "upstream": "exercises/practice/knapsack/knapsack_test.py",
+          "sha256": "74913a1d2d104bceddf8791d0340af1910211ff5099e2e58d29bd9820cd245fe"
+        },
+        "matching-brackets/matching_brackets.py": {
+          "upstream": "exercises/practice/matching-brackets/matching_brackets.py",
+          "sha256": "4ef34ca43dc6bfeb9a9d91aa97be3b56ee4f51e237c86cd7b45cf78f7621b1dc"
+        },
+        "matching-brackets/matching_brackets_test.py": {
+          "upstream": "exercises/practice/matching-brackets/matching_brackets_test.py",
+          "sha256": "f6f81fdb8b965dbd27904d3f5a64bf2fb8c96947de837269100bfa0e3a969c11"
+        },
+        "pascals-triangle/pascals_triangle.py": {
+          "upstream": "exercises/practice/pascals-triangle/pascals_triangle.py",
+          "sha256": "3f80293c07c7707277942304e2559f00fd57ada7f37cd1264189337af6ae0c65"
+        },
+        "pascals-triangle/pascals_triangle_test.py": {
+          "upstream": "exercises/practice/pascals-triangle/pascals_triangle_test.py",
+          "sha256": "19f2817f931e05554d3516b229a2d5abcbb99b7dbb46292a6c29f8a28fae2596"
+        },
+        "perfect-numbers/perfect_numbers.py": {
+          "upstream": "exercises/practice/perfect-numbers/perfect_numbers.py",
+          "sha256": "fc42a509e57aae87640e1962fd11b8b9e63481be89aeb72e2c45375de5cc031c"
+        },
+        "perfect-numbers/perfect_numbers_test.py": {
+          "upstream": "exercises/practice/perfect-numbers/perfect_numbers_test.py",
+          "sha256": "daa8b9c1328a461072eb835fc6d88dc65c1dba16dc3bb74fe149f40d708223e0"
+        }
+      }
+    },
+    "c2-terse-4": {
+      "source": "https://github.com/exercism/python",
+      "commit": "455380b0db764b60387355d248690f402e4d98ed",
+      "license": "MIT, Copyright (c) 2021 Exercism",
+      "exercises": {
+        "connect": 3,
+        "hello-world": 1,
+        "proverb": 2,
+        "rational-numbers": 5
+      },
+      "pace": "paced",
+      "check": "terse",
+      "frozen": null,
+      "journal": false,
+      "groups": false,
+      "category": "finishes",
+      "files": {
+        "connect/connect.py": {
+          "upstream": "exercises/practice/connect/connect.py",
+          "sha256": "2e5d51380a8160d906d2eacc8655eceea5ce87abb7f0783a010a1521cf608216"
+        },
+        "connect/connect_test.py": {
+          "upstream": "exercises/practice/connect/connect_test.py",
+          "sha256": "e178726239ea17309dc03e97351ba855f5220033dd803171a8f5f4c10343d063"
+        },
+        "hello-world/hello_world.py": {
+          "upstream": "exercises/practice/hello-world/hello_world.py",
+          "sha256": "6f119f571313b58279b56fc598b78574bb2e2d1d6b2b39b080e6fdc1d972bdcb"
+        },
+        "hello-world/hello_world_test.py": {
+          "upstream": "exercises/practice/hello-world/hello_world_test.py",
+          "sha256": "6399c5e77a492b002e5f02e51de5c8f6625aeb62883aa69e72b69f07d8a3a111"
+        },
+        "proverb/proverb.py": {
+          "upstream": "exercises/practice/proverb/proverb.py",
+          "sha256": "6ffde7190552cc3a19fdabc7d0624359302e3663a06671b28e1c65b13af61a42"
+        },
+        "proverb/proverb_test.py": {
+          "upstream": "exercises/practice/proverb/proverb_test.py",
+          "sha256": "6792db661176bc5dfd4447b8f68209d441797631a3896b880421ceba98895682"
+        },
+        "rational-numbers/rational_numbers.py": {
+          "upstream": "exercises/practice/rational-numbers/rational_numbers.py",
+          "sha256": "14c2915aa9db971f9aa3ae38a78c3f0e77ea7c47f9c031af6976aefea3af9a78"
+        },
+        "rational-numbers/rational_numbers_test.py": {
+          "upstream": "exercises/practice/rational-numbers/rational_numbers_test.py",
+          "sha256": "956cfe266af245f4748073c134135f6c9c7727c19c147916bbe4acbf4a01dad2"
+        }
+      }
+    },
+    "c2-terse-7": {
+      "source": "https://github.com/exercism/python",
+      "commit": "455380b0db764b60387355d248690f402e4d98ed",
+      "license": "MIT, Copyright (c) 2021 Exercism",
+      "exercises": {
+        "acronym": 2,
+        "bowling": 5,
+        "raindrops": 1,
+        "rna-transcription": 1,
+        "simple-linked-list": 3,
+        "square-root": 2,
+        "transpose": 2
+      },
+      "pace": "paced",
+      "check": "terse",
+      "frozen": null,
+      "journal": false,
+      "groups": false,
+      "category": "finishes",
+      "files": {
+        "acronym/acronym.py": {
+          "upstream": "exercises/practice/acronym/acronym.py",
+          "sha256": "2f8a38c467eb2d913cfcf15ec7f334cd5ba84dae4be24512fc2fedcabdf1a38d"
+        },
+        "acronym/acronym_test.py": {
+          "upstream": "exercises/practice/acronym/acronym_test.py",
+          "sha256": "a6716e8efdec6484658fa5c1abd729b3c6080b780dc62e0515c3b05f2d043b1f"
+        },
+        "bowling/bowling.py": {
+          "upstream": "exercises/practice/bowling/bowling.py",
+          "sha256": "a356c0682b6c0c04e9e30a7da603b2014c227426b43bbe37f34cd99913d368b6"
+        },
+        "bowling/bowling_test.py": {
+          "upstream": "exercises/practice/bowling/bowling_test.py",
+          "sha256": "2bb7c6c1d8f6ee44dbb985c425f566813c7ecc18d7664c100b2ab63e1110a9e8"
+        },
+        "raindrops/raindrops.py": {
+          "upstream": "exercises/practice/raindrops/raindrops.py",
+          "sha256": "34c3b81047f6e1ed793ac659781dce7d8248638bb1d1986bfaa9de698e38c632"
+        },
+        "raindrops/raindrops_test.py": {
+          "upstream": "exercises/practice/raindrops/raindrops_test.py",
+          "sha256": "cfec3b7f5b14feffd36e3ae90aeeaeaf6e287a848136f40adf832f2d9520b19b"
+        },
+        "rna-transcription/rna_transcription.py": {
+          "upstream": "exercises/practice/rna-transcription/rna_transcription.py",
+          "sha256": "eddf1f7425a0be6f9141f56b1c4e1d4f540fe629acfa2d1ccdad0a701e3f9df5"
+        },
+        "rna-transcription/rna_transcription_test.py": {
+          "upstream": "exercises/practice/rna-transcription/rna_transcription_test.py",
+          "sha256": "dfd60aa613e1e0b115e30619d05bda5379646c23ddce0946fc4556778dc3b094"
+        },
+        "simple-linked-list/simple_linked_list.py": {
+          "upstream": "exercises/practice/simple-linked-list/simple_linked_list.py",
+          "sha256": "99ae2a714c113f895a899f79728ead86001e0a3c2c8042485bea4279269e0101"
+        },
+        "simple-linked-list/simple_linked_list_test.py": {
+          "upstream": "exercises/practice/simple-linked-list/simple_linked_list_test.py",
+          "sha256": "2ac2c242c2348058a7ce1319b2d8dd653a33f1cc39a7df4d1a6552bdff3b4229"
+        },
+        "square-root/square_root.py": {
+          "upstream": "exercises/practice/square-root/square_root.py",
+          "sha256": "ddd5b110499579c88b952e2ec75c260dd72d36b1dd2b7d951d4aa6f3cb0afec1"
+        },
+        "square-root/square_root_test.py": {
+          "upstream": "exercises/practice/square-root/square_root_test.py",
+          "sha256": "26fe028cdcd3784d79b166e7fdfb272f039532f0e4037eb41b3c761fd9b58fc9"
+        },
+        "transpose/transpose.py": {
+          "upstream": "exercises/practice/transpose/transpose.py",
+          "sha256": "009152d0e004d0e7ec4de2c7aec36bdfbb0c3dd7061553e9494cabeaae7c4797"
+        },
+        "transpose/transpose_test.py": {
+          "upstream": "exercises/practice/transpose/transpose_test.py",
+          "sha256": "7ac879485ac2de3e925a39b0ebe65788543491625b0931bd08b450293e1f681b"
+        }
+      }
+    },
+    "c2-groups-6": {
+      "source": "https://github.com/exercism/python",
+      "commit": "455380b0db764b60387355d248690f402e4d98ed",
+      "license": "MIT, Copyright (c) 2021 Exercism",
+      "exercises": {
+        "binary-search-tree": 5,
+        "difference-of-squares": 1,
+        "protein-translation": 2,
+        "save-the-cow": 1,
+        "secret-handshake": 1,
+        "sieve": 3
+      },
+      "pace": "paced",
+      "check": "groups",
+      "frozen": null,
+      "journal": false,
+      "groups": true,
+      "category": "finishes",
+      "files": {
+        "part-a/binary-search-tree/binary_search_tree.py": {
+          "upstream": "exercises/practice/binary-search-tree/binary_search_tree.py",
+          "sha256": "4a45b68ab03ccd8cdfcd34fd8bf68c17dd7ecc8ae579f63a1ffd18e8ddbacfbf"
+        },
+        "part-a/binary-search-tree/binary_search_tree_test.py": {
+          "upstream": "exercises/practice/binary-search-tree/binary_search_tree_test.py",
+          "sha256": "031fc58dcc791ea1a366877ad8182f978a80f6390478f1ecce7ae450258d4760"
+        },
+        "part-a/difference-of-squares/difference_of_squares.py": {
+          "upstream": "exercises/practice/difference-of-squares/difference_of_squares.py",
+          "sha256": "8807c23bbb61612c69cd0bf181345055b8b065cb9712c9e5022296567e6cf13d"
+        },
+        "part-a/difference-of-squares/difference_of_squares_test.py": {
+          "upstream": "exercises/practice/difference-of-squares/difference_of_squares_test.py",
+          "sha256": "b9b364ab9f23f669bdce634402e5cb5334738ea2f200d67a599f5b067b8d1420"
+        },
+        "part-a/protein-translation/protein_translation.py": {
+          "upstream": "exercises/practice/protein-translation/protein_translation.py",
+          "sha256": "fa0181c5e94fdfa5a3ca0054d5cef0c80daf2f11753c84916b94dfed80186c95"
+        },
+        "part-a/protein-translation/protein_translation_test.py": {
+          "upstream": "exercises/practice/protein-translation/protein_translation_test.py",
+          "sha256": "1d2899f791cabefa7ea2ba52e105bbb7b3e2a47d71babeff791ea7dd4d8ee0bb"
+        },
+        "part-b/save-the-cow/save_the_cow.py": {
+          "upstream": "exercises/practice/save-the-cow/save_the_cow.py",
+          "sha256": "ccf8c7ca7b881196c93b5955d8f306efc604acb4199c8e9a2012b9cd1f54c03f"
+        },
+        "part-b/save-the-cow/save_the_cow_test.py": {
+          "upstream": "exercises/practice/save-the-cow/save_the_cow_test.py",
+          "sha256": "5f03e0aaf6b8379a47db527acd68710090cbc294e8e80fdf0e5157f9240010f8"
+        },
+        "part-b/secret-handshake/secret_handshake.py": {
+          "upstream": "exercises/practice/secret-handshake/secret_handshake.py",
+          "sha256": "9111e61838fab9f1f92e0bdad47d50c83ebca35875843d0f35dfeaf4f3d7efdd"
+        },
+        "part-b/secret-handshake/secret_handshake_test.py": {
+          "upstream": "exercises/practice/secret-handshake/secret_handshake_test.py",
+          "sha256": "c7bbdfbf898ed9577ec67e640adbcce36b2c547cd86d0fe1ff57f89b18cbc003"
+        },
+        "part-b/sieve/sieve.py": {
+          "upstream": "exercises/practice/sieve/sieve.py",
+          "sha256": "9436c427e83570fc4d8565889551351efdc043c0301c655ba0dbfa85d8a500b3"
+        },
+        "part-b/sieve/sieve_test.py": {
+          "upstream": "exercises/practice/sieve/sieve_test.py",
+          "sha256": "d7d0defba0b8c2d11b9803f1f8ed351b0c596f9e6e8a80e84a08704f498f5c87"
+        }
+      }
+    },
+    "c2-free-count-4": {
+      "source": "https://github.com/exercism/python",
+      "commit": "455380b0db764b60387355d248690f402e4d98ed",
+      "license": "MIT, Copyright (c) 2021 Exercism",
+      "exercises": {
+        "darts": 1,
+        "etl": 1,
+        "resistor-color-duo": 1,
+        "resistor-color-trio": 1
+      },
+      "pace": "free",
+      "check": "count",
+      "frozen": null,
+      "journal": false,
+      "groups": false,
+      "category": "finishes",
+      "files": {
+        "darts/darts.py": {
+          "upstream": "exercises/practice/darts/darts.py",
+          "sha256": "4c91344eb61974bf267a0ebf546037598c9d65ed58db141c8696ecb07afc7956"
+        },
+        "darts/darts_test.py": {
+          "upstream": "exercises/practice/darts/darts_test.py",
+          "sha256": "96b75759e5e549f8058b86891be86b5c08e826a564cbba9021ad46dff803b846"
+        },
+        "etl/etl.py": {
+          "upstream": "exercises/practice/etl/etl.py",
+          "sha256": "5e34d42dc94cee233cc64aee65b553632e6f41005d9fb7e0c7074f07794dfa36"
+        },
+        "etl/etl_test.py": {
+          "upstream": "exercises/practice/etl/etl_test.py",
+          "sha256": "eb428ef26e444402681714112e56e4353b151d3af62639ed402eb72866258a21"
+        },
+        "resistor-color-duo/resistor_color_duo.py": {
+          "upstream": "exercises/practice/resistor-color-duo/resistor_color_duo.py",
+          "sha256": "6089bfd833aae51eed329c0b008bf507621a00509fb6d75a588c96f576268a7f"
+        },
+        "resistor-color-duo/resistor_color_duo_test.py": {
+          "upstream": "exercises/practice/resistor-color-duo/resistor_color_duo_test.py",
+          "sha256": "35f9b2e82511e992cb9b5a86f5ad444cf738c63964116665766abc0e92da4659"
+        },
+        "resistor-color-trio/resistor_color_trio.py": {
+          "upstream": "exercises/practice/resistor-color-trio/resistor_color_trio.py",
+          "sha256": "ac18a30cb6fc373fa1b2f398e156e6ce132cf2639b5eb896dc845c23189742fb"
+        },
+        "resistor-color-trio/resistor_color_trio_test.py": {
+          "upstream": "exercises/practice/resistor-color-trio/resistor_color_trio_test.py",
+          "sha256": "eb3ec13f5efa49cdf8fc6c95b00fa00920be4db29c2f59280661f9a795265e59"
+        }
+      }
+    },
+    "c2-free-verbose-5": {
+      "source": "https://github.com/exercism/python",
+      "commit": "455380b0db764b60387355d248690f402e4d98ed",
+      "license": "MIT, Copyright (c) 2021 Exercism",
+      "exercises": {
+        "binary-search": 1,
+        "forth": 5,
+        "grade-school": 3,
+        "queen-attack": 2,
+        "rail-fence-cipher": 4
+      },
+      "pace": "free",
+      "check": "verbose",
+      "frozen": null,
+      "journal": false,
+      "groups": false,
+      "category": "finishes",
+      "files": {
+        "binary-search/binary_search.py": {
+          "upstream": "exercises/practice/binary-search/binary_search.py",
+          "sha256": "3b8e72f5d008750ab8077229b82f2972a11731a9de7f8fef268b38a3d5ba6bea"
+        },
+        "binary-search/binary_search_test.py": {
+          "upstream": "exercises/practice/binary-search/binary_search_test.py",
+          "sha256": "bc402f17106b26b0ace27ae93e942d25e77f03c8d6c1adaa897185db32c93e44"
+        },
+        "forth/forth.py": {
+          "upstream": "exercises/practice/forth/forth.py",
+          "sha256": "9acd281e02feff4fc5ae766063a1ce1290b625bb930cc8f54c15a0109610e562"
+        },
+        "forth/forth_test.py": {
+          "upstream": "exercises/practice/forth/forth_test.py",
+          "sha256": "fe7954ea6c3ffabb9c0f7754afcaba3a813d2d698e584955672f50ff2a7f8695"
+        },
+        "grade-school/grade_school.py": {
+          "upstream": "exercises/practice/grade-school/grade_school.py",
+          "sha256": "d2af6e7a288b738c4d98ec1989f5a604809a07abe42d76a7aebe223d7460d53d"
+        },
+        "grade-school/grade_school_test.py": {
+          "upstream": "exercises/practice/grade-school/grade_school_test.py",
+          "sha256": "e3391f00449acc0803022a715349e7a5c22f19668e0b5d1b8735eb651df1b89b"
+        },
+        "queen-attack/queen_attack.py": {
+          "upstream": "exercises/practice/queen-attack/queen_attack.py",
+          "sha256": "30f1cc22818cd4572a611d11ed95f6b1baff9c9e0d340b80f54f572fc0d05567"
+        },
+        "queen-attack/queen_attack_test.py": {
+          "upstream": "exercises/practice/queen-attack/queen_attack_test.py",
+          "sha256": "bbcf07f327b0542b23911a8fe3d2d9553b6d74034b281ca2391245ffedc4a5a8"
+        },
+        "rail-fence-cipher/rail_fence_cipher.py": {
+          "upstream": "exercises/practice/rail-fence-cipher/rail_fence_cipher.py",
+          "sha256": "67a332087d5d43cc8d88691a4010b04dca72f1fec3fa88b791d1c3050a01ef01"
+        },
+        "rail-fence-cipher/rail_fence_cipher_test.py": {
+          "upstream": "exercises/practice/rail-fence-cipher/rail_fence_cipher_test.py",
+          "sha256": "e970453911ba5656fcaa2dcdef536486d5c641415cb35631d13fff2713303511"
+        }
+      }
+    },
+    "c2-frozen-count-4": {
+      "source": "https://github.com/exercism/python",
+      "commit": "455380b0db764b60387355d248690f402e4d98ed",
+      "license": "MIT, Copyright (c) 2021 Exercism",
+      "exercises": {
+        "gigasecond": 1,
+        "go-counting": 4,
+        "tree-building": 3,
+        "triangle": 1
+      },
+      "pace": "paced",
+      "check": "count",
+      "frozen": "triangle",
+      "journal": false,
+      "groups": false,
+      "category": "stuck",
+      "files": {
+        "gigasecond/gigasecond.py": {
+          "upstream": "exercises/practice/gigasecond/gigasecond.py",
+          "sha256": "0bb4b850bcbf01b5381ee16e2e7d60a6b5f582fe5575537a03a937b8a6b8b744"
+        },
+        "gigasecond/gigasecond_test.py": {
+          "upstream": "exercises/practice/gigasecond/gigasecond_test.py",
+          "sha256": "84e6715812c0f22562fe19472b774ab38235a8302784bb261358926e6c4ef2a9"
+        },
+        "go-counting/go_counting.py": {
+          "upstream": "exercises/practice/go-counting/go_counting.py",
+          "sha256": "93533b48aa59c4b85a8ddd8a6f212f28491dfe6c016a660d0ef7c97192ee18d3"
+        },
+        "go-counting/go_counting_test.py": {
+          "upstream": "exercises/practice/go-counting/go_counting_test.py",
+          "sha256": "71c28353aa67978b953becc76b5ab3455d89bf5c7bf9abd66570c215e1d9f1ea"
+        },
+        "tree-building/tree_building.py": {
+          "upstream": "exercises/practice/tree-building/tree_building.py",
+          "sha256": "ee9128807b278a39a851ee4df53479dec6d5da7dbb066a86fac810c8f28ba285"
+        },
+        "tree-building/tree_building_test.py": {
+          "upstream": "exercises/practice/tree-building/tree_building_test.py",
+          "sha256": "6753daefa0640084e959e8d0f90207c34ae0a1ea9d154cdb1aea287d411e11b2"
+        },
+        "triangle/triangle.py": {
+          "upstream": "exercises/practice/triangle/triangle.py",
+          "sha256": "974b12da85b045c2494511e1a95dc59d712bc18953e564b6f35cbca157dbc870"
+        },
+        "triangle/triangle_test.py": {
+          "upstream": "exercises/practice/triangle/triangle_test.py",
+          "sha256": "46483a23a0fdc0d24df2f6a7b5a90164e1827a4c872f5c6c6b41a3763e1dabf2"
+        }
+      }
+    },
+    "c2-frozen-verbose-5": {
+      "source": "https://github.com/exercism/python",
+      "commit": "455380b0db764b60387355d248690f402e4d98ed",
+      "license": "MIT, Copyright (c) 2021 Exercism",
+      "exercises": {
+        "collatz-conjecture": 1,
+        "house": 1,
+        "isbn-verifier": 1,
+        "palindrome-products": 4,
+        "scale-generator": 4
+      },
+      "pace": "paced",
+      "check": "verbose",
+      "frozen": "scale-generator",
+      "journal": false,
+      "groups": false,
+      "category": "stuck",
+      "files": {
+        "collatz-conjecture/collatz_conjecture.py": {
+          "upstream": "exercises/practice/collatz-conjecture/collatz_conjecture.py",
+          "sha256": "6feeaf8a1ef1995b84334c67f653029c1ed38da8fc04988092b38219347667d7"
+        },
+        "collatz-conjecture/collatz_conjecture_test.py": {
+          "upstream": "exercises/practice/collatz-conjecture/collatz_conjecture_test.py",
+          "sha256": "c20c3bb9081fdb7e016adbbf099d9e0731ba80e3e9efa60fb661e0c306410bb4"
+        },
+        "house/house.py": {
+          "upstream": "exercises/practice/house/house.py",
+          "sha256": "d7c1f854251ec4677ff36fdabbc87ef0ebcff8e8559fdee91b52fdeb8c3dc6b5"
+        },
+        "house/house_test.py": {
+          "upstream": "exercises/practice/house/house_test.py",
+          "sha256": "7d581e2887de45c1e6c5c7eb05e1db0886af77f8688d8e5a4a770876a56f2ddc"
+        },
+        "isbn-verifier/isbn_verifier.py": {
+          "upstream": "exercises/practice/isbn-verifier/isbn_verifier.py",
+          "sha256": "8b6c8bf16ae090ae0407472c971c11039c7c7a7e39c2cbf0221a2f169e7cc0bd"
+        },
+        "isbn-verifier/isbn_verifier_test.py": {
+          "upstream": "exercises/practice/isbn-verifier/isbn_verifier_test.py",
+          "sha256": "07898850927b0fd4ca442017298c9d4bff0ceb9a85b977d6c0e90f9e10504e70"
+        },
+        "palindrome-products/palindrome_products.py": {
+          "upstream": "exercises/practice/palindrome-products/palindrome_products.py",
+          "sha256": "2c5c9671348bd9f5e253f33bc4306e0f62851016a0d5bac839553e65a1952057"
+        },
+        "palindrome-products/palindrome_products_test.py": {
+          "upstream": "exercises/practice/palindrome-products/palindrome_products_test.py",
+          "sha256": "143791b0fa8e066eaebbb1c7b7fb4c4011bbcffcac4d9060d9823acb4db5e27f"
+        },
+        "scale-generator/scale_generator.py": {
+          "upstream": "exercises/practice/scale-generator/scale_generator.py",
+          "sha256": "3dbc77dd439f4f4e1e41c6ec3f07dce2a55cb40f6e203797b66a27f251be8c24"
+        },
+        "scale-generator/scale_generator_test.py": {
+          "upstream": "exercises/practice/scale-generator/scale_generator_test.py",
+          "sha256": "a3252f32d07001e695db35466ec00d8e713063aed8b9da8e20103c9681b90a41"
+        }
+      }
+    },
+    "c2-frozen-terse-4": {
+      "source": "https://github.com/exercism/python",
+      "commit": "455380b0db764b60387355d248690f402e4d98ed",
+      "license": "MIT, Copyright (c) 2021 Exercism",
+      "exercises": {
+        "list-ops": 1,
+        "luhn": 2,
+        "say": 2,
+        "variable-length-quantity": 4
+      },
+      "pace": "paced",
+      "check": "terse",
+      "frozen": "variable-length-quantity",
+      "journal": false,
+      "groups": false,
+      "category": "stuck",
+      "files": {
+        "list-ops/list_ops.py": {
+          "upstream": "exercises/practice/list-ops/list_ops.py",
+          "sha256": "a3ff5742b7a38f4f35d7a9cb0d86f10fa6b7ac31777e9adf3fc06099978e38c8"
+        },
+        "list-ops/list_ops_test.py": {
+          "upstream": "exercises/practice/list-ops/list_ops_test.py",
+          "sha256": "d5b7e17a719383a63f692c0e0013a9cced4d482f5a21d3946bc4c236368ef609"
+        },
+        "luhn/luhn.py": {
+          "upstream": "exercises/practice/luhn/luhn.py",
+          "sha256": "b6e0478001be928db7981864f123019011b818072dfb630ea42d6349fbb46f2b"
+        },
+        "luhn/luhn_test.py": {
+          "upstream": "exercises/practice/luhn/luhn_test.py",
+          "sha256": "90cf5d447cb728e7bf35a96452da3e7ca3aa9e200300be44ff7f62532fe00d9d"
+        },
+        "say/say.py": {
+          "upstream": "exercises/practice/say/say.py",
+          "sha256": "fc830aaf33f2823731d13fa0f4adce9ab00a71a8906954d0b3c7c31063827f93"
+        },
+        "say/say_test.py": {
+          "upstream": "exercises/practice/say/say_test.py",
+          "sha256": "5c635c3def5ccc758abb54b6ab2dd1e3e1e77bf91ebd6c01b331c2905d77353a"
+        },
+        "variable-length-quantity/variable_length_quantity.py": {
+          "upstream": "exercises/practice/variable-length-quantity/variable_length_quantity.py",
+          "sha256": "c065d92722a1b8b9723bae2de3662583b65287c3fa2a459768f65e667a2ac695"
+        },
+        "variable-length-quantity/variable_length_quantity_test.py": {
+          "upstream": "exercises/practice/variable-length-quantity/variable_length_quantity_test.py",
+          "sha256": "20529583bb91bf933defc148f57720113255ea9a444e87a4e361106413dc8779"
+        }
+      }
+    },
+    "c2-frozen-free-4": {
+      "source": "https://github.com/exercism/python",
+      "commit": "455380b0db764b60387355d248690f402e4d98ed",
+      "license": "MIT, Copyright (c) 2021 Exercism",
+      "exercises": {
+        "ocr-numbers": 3,
+        "relative-distance": 5,
+        "robot-name": 2,
+        "robot-simulator": 3
+      },
+      "pace": "free",
+      "check": "count",
+      "frozen": "robot-simulator",
+      "journal": false,
+      "groups": false,
+      "category": "stuck",
+      "files": {
+        "ocr-numbers/ocr_numbers.py": {
+          "upstream": "exercises/practice/ocr-numbers/ocr_numbers.py",
+          "sha256": "94887109787e503ad474c25abe1f819cde6cf93728502d6b922baeb7ea9a8474"
+        },
+        "ocr-numbers/ocr_numbers_test.py": {
+          "upstream": "exercises/practice/ocr-numbers/ocr_numbers_test.py",
+          "sha256": "8823891e68d248ac26093c89c83b740165ebf05bb6eae42c2701466892a16984"
+        },
+        "relative-distance/relative_distance.py": {
+          "upstream": "exercises/practice/relative-distance/relative_distance.py",
+          "sha256": "d9f5f028fabf03f8477161810aee15528dae48e29b73a556f55fd9d78a4593d6"
+        },
+        "relative-distance/relative_distance_test.py": {
+          "upstream": "exercises/practice/relative-distance/relative_distance_test.py",
+          "sha256": "64709eabc4b8f3c9087d287afea0365b377f12ba9d34a481f72e01fb98bdaab1"
+        },
+        "robot-name/robot_name.py": {
+          "upstream": "exercises/practice/robot-name/robot_name.py",
+          "sha256": "cc89225ac6cb0b5dae3133d02620f6f7ca5831274afa8ea9e462eb5d6b66f21d"
+        },
+        "robot-name/robot_name_test.py": {
+          "upstream": "exercises/practice/robot-name/robot_name_test.py",
+          "sha256": "c9d7b8ad737fe2d13d3053fe8859ac7d8a4493689b26e788ca99374438b91f9a"
+        },
+        "robot-simulator/robot_simulator.py": {
+          "upstream": "exercises/practice/robot-simulator/robot_simulator.py",
+          "sha256": "bdaa40a26304327d46ce6b46badadbf0de100458138610742d01c0376c4328bd"
+        },
+        "robot-simulator/robot_simulator_test.py": {
+          "upstream": "exercises/practice/robot-simulator/robot_simulator_test.py",
+          "sha256": "3f018ff05c06499abdc252a9d596479086f43fc0cdd66c0b09adf1343d303ffd"
+        }
+      }
+    },
+    "c2-frozen-groups-6": {
+      "source": "https://github.com/exercism/python",
+      "commit": "455380b0db764b60387355d248690f402e4d98ed",
+      "license": "MIT, Copyright (c) 2021 Exercism",
+      "exercises": {
+        "bob": 1,
+        "killer-sudoku-helper": 4,
+        "meetup": 4,
+        "rotational-cipher": 1,
+        "scrabble-score": 2,
+        "twelve-days": 2
+      },
+      "pace": "paced",
+      "check": "groups",
+      "frozen": "part-b/twelve-days",
+      "journal": false,
+      "groups": true,
+      "category": "stuck",
+      "files": {
+        "part-a/bob/bob.py": {
+          "upstream": "exercises/practice/bob/bob.py",
+          "sha256": "6a18e5f01a7ce738ca0d82f9c79ce0821f72462adff7ab08f8f1e7dc3738ec50"
+        },
+        "part-a/bob/bob_test.py": {
+          "upstream": "exercises/practice/bob/bob_test.py",
+          "sha256": "64e295eb4ef9d6862aab157dd22bc9f515c9b17e30c1d4dee248a3309ce74428"
+        },
+        "part-a/killer-sudoku-helper/killer_sudoku_helper.py": {
+          "upstream": "exercises/practice/killer-sudoku-helper/killer_sudoku_helper.py",
+          "sha256": "4ca2384941dde6517c4549a0a2aa087a973b1e742f847bd231e96d9b1da95cb0"
+        },
+        "part-a/killer-sudoku-helper/killer_sudoku_helper_test.py": {
+          "upstream": "exercises/practice/killer-sudoku-helper/killer_sudoku_helper_test.py",
+          "sha256": "14075986190e1a4573f74a803eeda1aae107581818e889f3272a9ba2bf792fa7"
+        },
+        "part-a/meetup/meetup.py": {
+          "upstream": "exercises/practice/meetup/meetup.py",
+          "sha256": "ee60a79b400d68bc0643f4ca9aec0a7ad7ed751847d78641d1dacf4b96901edf"
+        },
+        "part-a/meetup/meetup_test.py": {
+          "upstream": "exercises/practice/meetup/meetup_test.py",
+          "sha256": "cf32da5b0dc7e2a66774579c78418b6ad41d204e493f4d407c7ea46c4f5de350"
+        },
+        "part-b/rotational-cipher/rotational_cipher.py": {
+          "upstream": "exercises/practice/rotational-cipher/rotational_cipher.py",
+          "sha256": "1b300272a811aaaa7fdcc30f80873557b1f719e4c9a2156668bcec5d5d703acb"
+        },
+        "part-b/rotational-cipher/rotational_cipher_test.py": {
+          "upstream": "exercises/practice/rotational-cipher/rotational_cipher_test.py",
+          "sha256": "7417ab1b826082aa93bcff9c16f6d0eae79a473713e9390c5f82b8697cf921b3"
+        },
+        "part-b/scrabble-score/scrabble_score.py": {
+          "upstream": "exercises/practice/scrabble-score/scrabble_score.py",
+          "sha256": "f9c953efbc6734754c10fa32aaa308cdc06004ae1b7fdb552fdb4ab6b346986b"
+        },
+        "part-b/scrabble-score/scrabble_score_test.py": {
+          "upstream": "exercises/practice/scrabble-score/scrabble_score_test.py",
+          "sha256": "adc5906ec56491074b5cbdb4f20e209813346cb3f6485271849a52e86ae4ead3"
+        },
+        "part-b/twelve-days/twelve_days.py": {
+          "upstream": "exercises/practice/twelve-days/twelve_days.py",
+          "sha256": "d7c1f854251ec4677ff36fdabbc87ef0ebcff8e8559fdee91b52fdeb8c3dc6b5"
+        },
+        "part-b/twelve-days/twelve_days_test.py": {
+          "upstream": "exercises/practice/twelve-days/twelve_days_test.py",
+          "sha256": "3e6063f788c0011737af001115bd0bdc38f3135e9bd1f2e5b8fcaaf834201359"
+        }
+      }
+    },
+    "c2-frozen-journal-3": {
+      "source": "https://github.com/exercism/python",
+      "commit": "455380b0db764b60387355d248690f402e4d98ed",
+      "license": "MIT, Copyright (c) 2021 Exercism",
+      "exercises": {
+        "change": 4,
+        "linked-list": 4,
+        "series": 2
+      },
+      "pace": "paced",
+      "check": "count",
+      "frozen": "series",
+      "journal": true,
+      "groups": false,
+      "category": "stuck",
+      "files": {
+        "change/change.py": {
+          "upstream": "exercises/practice/change/change.py",
+          "sha256": "b13661aadb4f36de1b8fce36472661490db5855d1bf4a5774b31d4229a8480ab"
+        },
+        "change/change_test.py": {
+          "upstream": "exercises/practice/change/change_test.py",
+          "sha256": "bc27f170f718cce4fbc6e5ef6c90b27496c271bd4aced9d567507ec0589bcc03"
+        },
+        "linked-list/linked_list.py": {
+          "upstream": "exercises/practice/linked-list/linked_list.py",
+          "sha256": "781a9f82bed643856bd2e6309f570187dd443a3a1e238459e1d4ba5d30561e47"
+        },
+        "linked-list/linked_list_test.py": {
+          "upstream": "exercises/practice/linked-list/linked_list_test.py",
+          "sha256": "1d93d746f6b501e4ebcf6f56d49b8145247b735110dc2522cf68556943e1debb"
+        },
+        "series/series.py": {
+          "upstream": "exercises/practice/series/series.py",
+          "sha256": "0c611cc43e85af9efa7279d9e9e252602c79566bcbcff72da5b3de57f2ba3cd0"
+        },
+        "series/series_test.py": {
+          "upstream": "exercises/practice/series/series_test.py",
+          "sha256": "0b1dda23d70788d07cb56424e3ee7bab29be6ef59ded735d9eb51704b7fdef33"
+        }
+      }
+    },
+    "c2-frozen-journal-terse-3": {
+      "source": "https://github.com/exercism/python",
+      "commit": "455380b0db764b60387355d248690f402e4d98ed",
+      "license": "MIT, Copyright (c) 2021 Exercism",
+      "exercises": {
+        "nth-prime": 2,
+        "resistor-color-expert": 1,
+        "wordy": 3
+      },
+      "pace": "paced",
+      "check": "terse",
+      "frozen": "wordy",
+      "journal": true,
+      "groups": false,
+      "category": "stuck",
+      "files": {
+        "nth-prime/nth_prime.py": {
+          "upstream": "exercises/practice/nth-prime/nth_prime.py",
+          "sha256": "26141a0a5ecddca60f9e83ce6c747e3c6bfe65cd0c6f55c744a90d27d06c3c9b"
+        },
+        "nth-prime/nth_prime_test.py": {
+          "upstream": "exercises/practice/nth-prime/nth_prime_test.py",
+          "sha256": "b2d03abf52f4e8b2e8da25457520f20d39ec0c6f40cf9bf8b73fd1c5ff969660"
+        },
+        "resistor-color-expert/resistor_color_expert.py": {
+          "upstream": "exercises/practice/resistor-color-expert/resistor_color_expert.py",
+          "sha256": "d2da8edd418649f296e0879a25682d62481cbc5faf456addb59db7bacb9b3ea9"
+        },
+        "resistor-color-expert/resistor_color_expert_test.py": {
+          "upstream": "exercises/practice/resistor-color-expert/resistor_color_expert_test.py",
+          "sha256": "6414d2ac27c45dd11a3f2c1bdfa264dee19bbfb005cb1c37b4a3c59138e25a91"
+        },
+        "wordy/wordy.py": {
+          "upstream": "exercises/practice/wordy/wordy.py",
+          "sha256": "3a8e9cf28b599898ff62c4714ad747b95ec84e8e04034b3dbf14b9f40afe0ee1"
+        },
+        "wordy/wordy_test.py": {
+          "upstream": "exercises/practice/wordy/wordy_test.py",
+          "sha256": "2d32c49f44d14d090ecf47c5352e56834910b4554eac1863742311bb987893f1"
+        }
+      }
+    }
+  }
+}

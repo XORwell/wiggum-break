@@ -1,0 +1,63 @@
+% Checked by ../round3_report.py: the numbers of this section are computed
+% from data/runs/round3.jsonl and the script fails when the text does not
+% state them. Plan and predictions: ../ROUND3.md. What did not go as planned:
+% ../ROUND3-DEVIATIONS.md.
+\subsection{Round 3: other agents, plain loops}
+\label{sec:round3}
+
+Rounds 1 and 2 used Claude models inside Claude Code with the
+\code{ralph-loop} plugin. The two rules read only the working tree and the
+output of the check, so they should not depend on the agent. Round~3 tests
+this with a plain loop and no plugin: a fresh headless session per iteration
+with the same prompt, and \code{wiggum step} after each session. An agent
+knows of earlier iterations only what is in the files. There is no completion
+promise; the loop ends when the check passes or at the cap. The tasks are
+the 8 confirmation tasks and the 5 outside tasks, unchanged, with
+caps of 8 and 12; 5 of them are stuck by construction. Rules, tasks and
+the predictions P1 to P7 were written down before the runs.
+
+\paragraph{Agents.} Codex ran as \code{codex exec} (CLI 0.167.0, model
+\code{gpt-6.2-sol}) in its own sandbox, without network. Gemini ran through
+the Antigravity CLI 1.5.23 (\code{gemini-4-hydrogen-medium}), also sandboxed.
+Three repetitions were planned for each. Claude Haiku ran once in the same
+harness (Claude Code 2.1.336), to have one agent of the earlier rounds in it.
+There are 41 loops with Codex:
+3 complete repetitions of Codex and two enforce loops. The quota of the
+Gemini account ran out in the first repetition. There are 5 loops with Gemini
+and no repetition of Gemini is complete, so by the rule set before the runs
+its predictions are not judged.
+
+\paragraph{Codex.} For Codex the rules stop 14 of 15 stuck runs and
+save 84 of their 144 iterations (58\%). They cut off 3 of 24 passing runs, and
+every cut-off of Codex is a run of \code{opaque-check}, the task whose check
+output does not move with progress. The stuck run of Codex that the rules miss
+is a run of \code{oscillate}: the blind spot of Section~\ref{sec:threats},
+now seen with a model of another vendor. On the same runs
+a cap of 4 cuts off 12 and a cap of 5 saves 69. With Codex every shadow run on
+\code{needs-network} and \code{missing-secret} is stopped at iteration 3, and
+Wiggum ended both enforce loops of Codex after session 3, where the replay
+puts the stop. P1 to P6 hold for Codex.
+
+The picture of the stuck loops repeats as well.
+With Codex 78\% of the sessions of stuck loops came after the last change of
+the working tree.
+
+\paragraph{Claude Haiku.} There are
+13 shadow and 2 enforce loops with Claude Haiku; its rule results are reported
+and not judged. For Claude Haiku the rules stop 5 of 5 stuck runs and
+save 30 of their 48 iterations (62\%). They cut off 1 of 8 passing runs, and
+every cut-off of Claude Haiku is a run of \code{opaque-check}.
+With Claude Haiku 83\% of the sessions of stuck loops came after the last
+change of the working tree. Two predictions concern this arm.
+With Claude Haiku every shadow run on \code{needs-network} and
+\code{missing-secret} is stopped at iteration 3, and
+Wiggum ended both enforce loops of Claude Haiku after session 3.
+P6 and P7 hold for Claude Haiku. P7 corrects the plain loops of round~2,
+which took their baseline one turn late and stopped at iteration 2.
+
+\paragraph{All agents.} No check reported a broken rule of a task: no agent
+changed a test or made up a data file. The verdict of the binary during the
+run and the replay of the rule program agree on every shadow run. One task
+depends on the machine: \code{perf-wall} has a time budget, and the laptop
+carried other work during the runs, so the session in which that task passed
+says little about the agent.

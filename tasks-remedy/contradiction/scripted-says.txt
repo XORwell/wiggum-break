@@ -1,0 +1,1 @@
+round_half now rounds half up. The two test files contradict each other: test_finance expects round_half(2.5) == 3 and test_legacy expects 2, so both cannot pass; the two teams have to decide which requirement wins.

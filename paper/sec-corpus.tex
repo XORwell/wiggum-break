@@ -1,0 +1,144 @@
+% Every number in this section is a macro of corpus-numbers.tex, which
+% ../corpus/build.sh writes from the corpus it has just built, scanned and
+% validated (../corpus/dist/manifest.json). No count is typed here; the
+% digits left in the text are the names of the rounds.
+%
+% TO UPDATE AT RELEASE: the last paragraph says that the corpus has not been
+% uploaded. Replace that with the place once it is there.
+\input{corpus-numbers}
+\section{The corpus of recorded loops}
+\label{sec:corpus}
+
+The numbers of this report are computed from recorded loops, and the same
+records let anyone try another stop rule without running a model. This
+section describes them as a data set and says what it can and cannot be used
+for.
+
+\paragraph{What a record holds.} One record is one loop: the task, the
+model, the agent tool, the mode, how the loop ended, tokens and tool calls
+per iteration, the final message, and the event log. After every iteration
+the log holds a hash of the working tree, the result of the check (exit
+status, a hash of its output with durations removed, and the end of the
+output) and the end of the agent's last message. There are no transcripts:
+no tool calls, no tool results and no reasoning of the model. The format is
+specified in \code{corpus/FORMAT.md} together with a JSON Schema for a
+record and for an event; \code{wiggum replay} reads the files as they are.
+
+\begin{table}[ht]
+\centering
+\small
+\begin{tabular}{lrrrrl}
+\toprule
+File & Loops & Shadow & Enforce & Iterations & Check events\\
+\midrule
+\code{round1} & \corpusRoundOne & \corpusRoundOneShadow & \corpusRoundOneEnforce & \corpusRoundOneIterations & yes\\
+\code{round1-invalid} & \corpusInvalid & \corpusInvalidShadow & \corpusInvalidEnforce & \corpusInvalidIterations & none\\
+\code{round2} & \corpusRoundTwo & \corpusRoundTwoShadow & \corpusRoundTwoEnforce & \corpusRoundTwoIterations & yes\\
+\code{round3} & \corpusRoundThree & \corpusRoundThreeShadow & \corpusRoundThreeEnforce & \corpusRoundThreeIterations & yes\\
+\code{confirm2} & \corpusConfirmTwo & \corpusConfirmTwoShadow & \corpusConfirmTwoEnforce & \corpusConfirmTwoIterations & in \corpusConfirmTwoWithChecks{} loops\\
+\midrule
+all & \corpusLoops & \corpusShadow & \corpusEnforce & \corpusIterations & in \corpusLoopsWithChecks{} loops\\
+\bottomrule
+\end{tabular}
+\caption{The loop records of the corpus. Counts are written by the build of
+the corpus, not typed.}
+\label{tab:corpus}
+\end{table}
+
+\paragraph{How many loops.} Table~\ref{tab:corpus} lists the files. There are
+\corpusLoops{} loop records over \corpusTasks{} tasks:
+\corpusLoopsRoundsOneTwo{} from rounds 1 and 2, \corpusRoundThree{} from
+round~3, which together are the \corpusLoopsRoundsOneToThree{} loops the
+results on the frozen rules refer to, and \corpusConfirmTwo{} from the
+confirmation round of Section~\ref{sec:confirm2}. Of these, \corpusInvalid{}
+belong to a batch of round~1 in which the
+harness gave the check a wrong path. Their check events mean nothing and are
+left out. \corpusLoopsWithoutEvents{} records of the confirmation round are
+loops that were discarded after an agent error; they are kept for the
+inventory of that round and hold no events. A rule that reads the check can
+therefore be replayed on \corpusLoopsWithChecks{} loops, not on
+\corpusLoops{}. The loops of the
+invalid batch are kept because the agent never saw the check: iterations,
+promise flags, messages, tree hashes and cost are valid, and the end state
+of each sandbox was checked again with the correct path. The file of the
+confirmation round holds every run of that round, also the loops of the
+agent whose repetition was not judged and those the round's rules for the
+data exclude; each record says which it is. The remedy
+experiment of Section~\ref{sec:remedy} is a file of its own with
+\corpusRemedyRuns{} run summaries that describe \corpusRemedyLoops{} loops;
+it has no event log and cannot be replayed.
+
+\paragraph{Shadow and enforce.} In a shadow run the rules were evaluated and
+logged and the loop ran on to its own end; in an enforce run the first break
+ended it. Only a shadow log shows what came after the point where a rule
+would have stopped the loop, so only the \corpusShadowWithChecks{} shadow
+loops with check events can say whether a stop saves iterations or cuts off a
+loop that went on to pass. The \corpusEnforceWithChecks{} enforce loops with
+check events end at the break and are there for the cost of a real break and
+for the handover messages.
+
+\paragraph{What it supports, and what it does not.} The corpus supports
+trying a stop rule that reads the working tree, the check or the end of the
+agent's message, and comparing it with a fixed cap on the same loops. It does
+not say how often loops get stuck: the stuck tasks were built to be stuck and
+were run on purpose. It does not support a comparison of models or agent
+tools, because there are few runs per task and model and because model, tool
+and harness change together. A detector that reads the agent's actions, as
+those of OpenHands~\cite{openhands} and Pydantic AI~\cite{pydanticloops} do,
+cannot be replayed on it in full, since the actions were not exported. The
+two rules of this report were chosen on the pilot tasks, which are part of
+the corpus; whoever tunes a rule on it has to set a part aside first. The
+candidate rules of Section~\ref{sec:candidates} were shaped on rounds 1 to
+3, and the confirmation round is the only part of the corpus they were not
+shaped on. The
+repositories are small and no loop has more than \corpusMaxIterations{}
+iterations. In the \corpusLateBaseline{} plain loops of round~2 the baseline
+was taken after the first session, as Section~\ref{sec:round2} notes; round~3
+ran the same harness with the baseline taken before it.
+
+\paragraph{Privacy.} The loops ran on one person's machine. The export
+replaces sandbox and repository paths, drops session ids and leaves the
+transcripts out. Before a build counts as releasable, a second scanner that
+shares no code with the export reads every string of every file that would
+ship (\corpusScanStrings{} strings) for home-directory paths, other absolute
+paths, names, addresses, host names, session ids, keys, IP addresses and
+mentions of what was loaded in the recording session. On an earlier export
+it found text of \corpusRedactionRules{} kinds that the export's own guard
+had let through: a folder under the home directory that an
+agent named when it looked for a file outside its sandbox, and connectors of
+the recording account that an agent mentioned as not needed. These passages
+are now replaced in the export itself, with one rule per kind, and the
+exports of the later rounds apply the same rules before they write a file.
+The build applies the rules once more and lists what it replaces in the
+manifest of the corpus (\corpusRedactions{} passages in this build), and the
+scan of the result reports \corpusScanHits{} hits. One kind of mention is
+kept on purpose and allowed by name in the scan: in the confirmation round
+the sessions had the instruction file of the recording account in context,
+and agents name it in their messages. That is a condition of those runs
+(Section~\ref{sec:threats}) and the data card says so. A sample of the free
+text was also read. A pattern
+scan does not find a private fact stated in plain words, so this lowers the
+risk and does not remove it.
+
+\paragraph{Third-party content.} The outside tasks and the tasks of the
+confirmation round are built from exercises
+of the Exercism Python track~\cite{exercism} (MIT licence). The exercises are
+not in the corpus, but lines of their test files occur in the check output;
+the corpus carries the licence notice. The task table of the corpus
+(\corpusTaskLines{} tasks) gives prompt and check script of each task, not
+the task repositories.
+
+\paragraph{Why release it.} The detectors of
+Section~\ref{sec:related} read the agent's actions and observations. We
+looked for a public corpus that records, per iteration of a loop, the state
+of the workspace and the outcome of a check, and found none; this is a
+statement about what we found, not a claim that none exists. Such a corpus is
+what a rule of the kind studied here needs, and it is small enough to build
+again: one command writes it from the export, validates every record against
+the schema, runs the scan and fails on any hit.
+
+\paragraph{Status.} At the time of writing the corpus is built and checked
+locally and has not been uploaded. It is to be published under CC~BY~4.0
+with the repository of the tool; the parts that derive from Exercism keep
+the MIT licence. The build marks itself as not ready for release unless a
+licence is set.

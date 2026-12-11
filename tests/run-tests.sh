@@ -304,6 +304,45 @@ if [[ -x "$WB" ]]; then
     echo "output_cycle on $osc recorded loops that went back and forth"
   fi
 
+  # --- 2h. first_repeat: a rule of the binary only (not in eval.jq) -----------
+  # An iteration leaves the working tree and the failing check where an
+  # earlier iteration left them. The baseline (the first pair of cycle_log)
+  # is not a state. The frozen rules are switched off to see the rule alone.
+  FR='{"first_repeat":{"turns":1}}'
+  fr() { # log -> "break guard first_repeat_streak"
+    "$WB" eval --idle 1000000000 --same 1000000000 --rules "$FR" "$1" |
+      jq -r '"\(.break) \(.guard // "-") \(.signals.first_repeat_streak)"'
+  }
+  expect "2h nothing changes after iteration 1" "$(fr "$(cycle_log fr1 0:X A:Y A:Y)")" "true wiggum:first_repeat 1"
+  expect "2h the repeat need not be the iteration before" "$(fr "$(cycle_log fr2 0:X A:Y B:Z C:W A:Y)")" "true wiggum:first_repeat 1"
+  expect "2h two repeats in a row" "$(fr "$(cycle_log fr3 0:X A:Y B:Z A:Y B:Z)")" "true wiggum:first_repeat 2"
+  expect "2h the baseline is not a state" "$(fr "$(cycle_log fr4 0:X 0:X)")" "false - 0"
+  expect "2h cycle counts the baseline" \
+    "$("$WB" eval --idle 1000000000 --same 1000000000 --rules '{"cycle":{"turns":1}}' "$TMP/fr4.jsonl" | jq -r '"\(.break) \(.guard)"')" "true wiggum:cycle"
+  expect "2h same tree, new output" "$(fr "$(cycle_log fr5 0:X A:Y A:Z)")" "false - 0"
+  expect "2h same output, new tree" "$(fr "$(cycle_log fr6 0:X A:Y B:Y)")" "false - 0"
+  expect "2h a new state ends it" "$(fr "$(cycle_log fr7 0:X A:Y A:Y B:Z)")" "false - 0"
+  expect "2h a passing check has no state" "$(fr "$(cycle_log fr8 0:X A:pass A:pass)")" "false - 0"
+  expect "2h no tree hash" "$(fr "$(cycle_log fr9 0:X -:Y -:Y)")" "false - 0"
+  expect "2h off by default" "$("$WB" eval "$TMP/fr1.jsonl" | jq -c '[.break, (.signals | has("first_repeat_streak"))]')" "[false,false]"
+  expect "2h next to the frozen rules" "$("$WB" eval --rules "$FR" "$TMP/fr1.jsonl" | jq -r '"\(.break) \(.guard)"')" "true wiggum:first_repeat"
+  expect "2h eval.jq does not know the rule" \
+    "$(jq -s -c --argjson idle 2 --argjson same 3 --argjson rules "$FR" -f "$EVAL" "$TMP/fr1.jsonl" | jq -c '[.break, (.signals | has("first_repeat_streak"))]')" "[false,false]"
+  expect "2h replay names the rule" "$("$WB" replay --json --rules "$FR" "$TMP/fr1.jsonl" | jq -c '[.params.rules, (.loops[0] | .stop_at, .guard)]')" \
+    '[{"first_repeat":{"turns":1}},2,"wiggum:first_repeat"]'
+  # On the recorded loops the rule is an addition: with it no loop is
+  # stopped later than without it, and whatever the frozen rules stop is
+  # stopped. Without it the replay is as before.
+  for f in round2 round3; do
+    [[ -f "$ROOT/data/runs/$f.jsonl" ]] || continue
+    expect "2h recorded $f: never later than the frozen rules" \
+      "$(jq -n --argjson a "$("$WB" replay --json "$ROOT/data/runs/$f.jsonl")" --argjson b "$("$WB" replay --json --rules "$FR" "$ROOT/data/runs/$f.jsonl")" \
+        '[range(0; $a.loops | length) as $i | [$a.loops[$i].stop_at, $b.loops[$i].stop_at] | select(.[0] != null and (.[1] == null or .[1] > .[0]))] | length')" "0"
+    expect "2h recorded $f: stops some loops earlier" \
+      "$(jq -n --argjson a "$("$WB" replay --json "$ROOT/data/runs/$f.jsonl")" --argjson b "$("$WB" replay --json --rules "$FR" "$ROOT/data/runs/$f.jsonl")" \
+        '[range(0; $a.loops | length) as $i | select($b.loops[$i].stop_at != null and ($a.loops[$i].stop_at == null or $b.loops[$i].stop_at < $a.loops[$i].stop_at))] | length > 0')" "true"
+  done
+
   # --- 2d. wiggum replay: what rules would have done on recorded loops ---------
   # Four loops (the first pair of cycle_log is the baseline):
   #   stuck  fails the same way six times: same_failure after 3, 3 saved
@@ -767,6 +806,37 @@ else
   expect "3p rule logged" "$(jq -c 'select(.type=="run.start") | .data.rules' "$log")" '{"output_cycle":{"turns":2}}'
   expect "3p break record" "$(jq -r '"\(.guard) \(.iteration)"' "${log%.jsonl}.break.json")" "wiggum:output_cycle 4"
   expect "3p ralph state removed" "$([[ -f .claude/ralph-loop.local.md ]] && echo left || echo gone)" "gone"
+fi
+
+# 3p2 first_repeat: the agent changes a file in iteration 1 and nothing after
+# that. The frozen rules break after iteration 3 (two idle turns), the rule
+# after iteration 2, the first that leaves tree and check where an earlier
+# iteration left them. Only the binary has the rule: the bash hooks drop it
+# with a line on stderr and log no rule.
+repeat_run() { # project session -> the hook output of iterations 1 to 3, one per line; stderr in repeat.err
+  new_project "$1"
+  prompt_hook "$2" "/ralph-loop:ralph-loop x --completion-promise DONE" 2>"$1/../repeat.err"
+  ralph_state "$2"
+  local i
+  for i in 1 2 3; do
+    ((i == 1)) && printf 'done = False  # tried\n' >state.py
+    echo "$i: $(stop_hook "$2" "nothing more to do" 2>>"$1/../repeat.err" | jq -r '.stopReason // empty' | cut -c1-31)"
+  done
+}
+expect "3p2 frozen rules: break after iteration 3" "$(repeat_run "$TMP/p17a" S20a | tr '\n' ' ')" \
+  "1:  2:  3: Wiggum Break after iteration 3: "
+out=$(WIGGUM_RULES='{"first_repeat":{"turns":1}}' repeat_run "$TMP/p17b" S20b | tr '\n' ' ')
+cd "$TMP/p17b" || exit 1
+log=$(jq -r .log .claude/wiggum/current)
+if [[ "$EXPECT_EVALUATOR" == eval.jq ]]; then
+  expect "3p2 bash hooks: as the frozen rules" "$out" "1:  2:  3: Wiggum Break after iteration 3: "
+  expect "3p2 bash hooks: no rule logged" "$(jq -c 'select(.type=="run.start") | .data.rules' "$log")" "null"
+  expect "3p2 bash hooks say so" "$(grep -c 'first_repeat needs a wiggum binary' "$TMP/repeat.err" | sed 's/[1-9][0-9]*/n/')" "n"
+else
+  expect "3p2 first_repeat breaks after iteration 2" "$(cut -d' ' -f1-8 <<<"$out")" "1:  2: Wiggum Break after iteration 2:"
+  expect "3p2 rule logged" "$(jq -c 'select(.type=="run.start") | .data.rules' "$log")" '{"first_repeat":{"turns":1}}'
+  expect "3p2 break record" "$(jq -r '"\(.guard) \(.iteration)"' "${log%.jsonl}.break.json")" "wiggum:first_repeat 2"
+  expect "3p2 ralph state removed" "$([[ -f .claude/ralph-loop.local.md ]] && echo left || echo gone)" "gone"
 fi
 
 # 3q stop_on_pass: the check passes after an iteration. Off (the default):
@@ -1321,7 +1391,7 @@ if [[ -f "$ROOT/run_remedy.py" && -x "$WB" ]] && python3 -c 'import yaml' 2>/dev
     done
   done
   expect "6o the arm diagnosed is refused without ArcheFlow" \
-    "$(python3 run_remedy.py missing-secret --arm diagnosed --operator oracle --agent-cmd true --results "$RO/results" 2>&1 | grep -c 'needs ArcheFlow')" "1"
+    "$(python3 run_remedy.py missing-secret --arm diagnosed --operator oracle --agent-cmd true --results "$RO/results" 2>&1 | grep -c 'needs an operator that diagnoses')" "1"
   expect "6o report names the oracle arms" "$(python3 remedy_report.py --results "$RO/results" | grep -c '^Arms with the oracle operator in these runs: matched, mismatched\.$')" "1"
   LA="$RO/local-agent"; mkdir -p "$LA/sub" && cd "$LA" || exit 1
   echo hello >sub/a.txt
@@ -1331,6 +1401,108 @@ if [[ -f "$ROOT/run_remedy.py" && -x "$WB" ]] && python3 -c 'import yaml' 2>/dev
   cd "$ROOT" || exit 1
 else
   echo "skipped: the remedy experiment with the oracle operator (wiggum or PyYAML missing)"
+fi
+
+# --- 6h. a break handed to hibbert -------------------------------------------------
+# hibbert is a separate tool (its own repository): it names the cause of a
+# break from the break record, without a model, and runs the operator's
+# remedy for it. Wiggum does not diagnose; the coupling is the break record
+# and on_break. Here: the record reaches hibbert through on_break (the plugin's
+# hook and `wiggum step`), and the arm diagnosed of the remedy experiment with
+# hibbert as the operator and a scripted agent. No model, no quota.
+HB="${HIBBERT_BIN:-$(command -v hibbert 2>/dev/null || true)}"
+if [[ -n "$HB" && -x "$HB" ]]; then
+  HOOK_PASS=""
+  export WIGGUM_BIN=""
+  new_project "$TMP_ROOT/hibbert-hook"
+  export WIGGUM_CHECK='echo "RuntimeError: PAYMENT_WEBHOOK_SECRET is not set"; exit 1'
+  export WIGGUM_ON_BREAK="'$HB' diagnose -" WIGGUM_ON_BREAK_ACTION=handoff
+  prompt_hook H1 "/ralph-loop:ralph-loop x --completion-promise DONE"
+  ralph_state H1
+  stop_hook H1 "The implementation is done." >/dev/null
+  out=$(stop_hook H1 "PAYMENT_WEBHOOK_SECRET is not set in this environment, so both tests error.")
+  log=$(jq -r .log .claude/wiggum/current); rec="${log%.jsonl}.break.json"
+  expect "6h hook: handover" "$(jq -r .decision <<<"$out")" "block"
+  expect "6h hook: callback" "$(jq -c '.on_break | [.exit, .timed_out]' "$rec")" "[0,false]"
+  expect "6h hook: the cause is in the record before the handover turn" \
+    "$(jq -r .on_break.output_tail "$rec" | head -1 | cut -d: -f1)" "CAUSE missing_secret (from the check)"
+  # the finished record (with the callback's result in it) reads the same
+  expect "6h hook: record read again" "$("$HB" diagnose --json "$rec" | jq -r '"\(.guard) \(.cause) \(.basis)"')" \
+    "wiggum:no_progress missing_secret check"
+  # a break without a listed cause: unknown, exit status 1, nothing else happens
+  new_project "$TMP_ROOT/hibbert-hook2"
+  export WIGGUM_CHECK='echo failing; exit 1'
+  prompt_hook H2 "/ralph-loop:ralph-loop x --completion-promise DONE"
+  ralph_state H2
+  stop_hook H2 a >/dev/null
+  stop_hook H2 b >/dev/null
+  log=$(jq -r .log .claude/wiggum/current); rec="${log%.jsonl}.break.json"
+  expect "6h hook: unknown" "$(jq -r '"\(.on_break.exit) " + (.on_break.output_tail | split("\n")[0])' "$rec" | cut -c1-15)" "1 CAUSE unknown"
+  unset WIGGUM_ON_BREAK_ACTION
+  if [[ -x "$WB" ]]; then
+    # the same dispatch from `wiggum step`, and `hibbert remedy` as the callback:
+    # dry without --run, and the summary line of the step names the record
+    new_project "$TMP_ROOT/hibbert-step"
+    printf '{"version": 1, "remedies": {"missing_secret": {"run": "echo fixed >remedied.txt", "description": "Set the secret."}}}\n' >"$TMP_ROOT/hibbert-step.json"
+    export WIGGUM_CHECK='echo "RuntimeError: PAYMENT_WEBHOOK_SECRET is not set"; exit 1'
+    export WIGGUM_ON_BREAK="'$HB' remedy - --config '$TMP_ROOT/hibbert-step.json'"
+    "$WB" step --start >/dev/null
+    "$WB" step --message "working" >/dev/null
+    out=$("$WB" step --message "still failing"); rc=$?
+    rec=$(jq -r .record <<<"$out")
+    expect "6h step: break, the record is named" "$rc $(jq -r .break <<<"$out") $(test -f "$rec"; echo $?)" "3 true 0"
+    expect "6h step: remedy looked up, not run" "$(jq -r .on_break.exit "$rec") $(jq -r .on_break.output_tail "$rec" | grep -c '^REMEDY for `missing_secret` (not run') $(test -e remedied.txt; echo $?)" "0 1 1"
+    # with --run the operator's command runs, and the loop may be resumed once
+    expect "6h step: remedy run by the operator" "$("$HB" remedy "$rec" --run --json --config "$TMP_ROOT/hibbert-step.json" | jq -r '"\(.applied) \(.cause)"') $(cat remedied.txt)" "true missing_secret fixed"
+    expect "6h step: resumed" "$("$WB" step --start --resume | jq -r .resume)" "1"
+    # an external break (a rule that is not Wiggum's) is dispatched the same way
+    new_project "$TMP_ROOT/hibbert-external"
+    export WIGGUM_ON_BREAK="'$HB' diagnose -"
+    "$WB" step --start >/dev/null
+    "$WB" step --message "PAYMENT_WEBHOOK_SECRET is not set here." >/dev/null
+    out=$("$WB" step --break team:budget --reason "budget used up")
+    expect "6h step --break: diagnosed" "$(jq -r .on_break.output_tail "$(jq -r .record <<<"$out")" | head -1 | cut -d' ' -f1-2)" "CAUSE missing_secret"
+  fi
+  unset WIGGUM_ON_BREAK WIGGUM_CHECK
+  if [[ -f "$ROOT/run_remedy.py" && -x "$WB" ]] && python3 -c 'import yaml' 2>/dev/null; then
+    cd "$ROOT" || exit 1
+    unset WIGGUM_RUN_ID WIGGUM_MODE
+    RH="$TMP_ROOT/remedy-hibbert"
+    for task in missing-secret needs-data missing-sdk opaque-check contradiction; do
+      cause=$(jq -r .cause "tasks-remedy/$task/task.json")
+      for arm in diagnosed mismatched; do
+        WIGGUM_BIN="$WB" HIBBERT_BIN="$HB" python3 run_remedy.py "$task" --arm "$arm" --operator hibbert \
+          --agent-cmd "bash $ROOT/tests/remedy-agent.sh" --results "$RH/results" \
+          --sandbox-root "$RH/sandboxes" >/dev/null 2>"$RH.err" || echo "run_remedy.py $task $arm: $(cat "$RH.err")"
+        meta="$RH/results/$task-scripted-$arm-r1/meta.json"
+        want=true; [[ $arm == mismatched ]] && want=false
+        expect "6h $task $arm" "$(jq -c '[.broke_at != null, .after_break.resumed, .solved, .after_break.operator, .after_break.remedy_matches_cause]' "$meta" 2>&1)" \
+          "[true,true,$want,\"hibbert\",$want]"
+        case $arm in
+          diagnosed) expect "6h $task cause named" "$(jq -r '"\(.after_break.diagnosed) \(.after_break.diagnosis_right) \(.second_break)"' "$meta")" "$cause true false" ;;
+          mismatched) expect "6h $task decoy" "$(jq -r '"\(.after_break.acted_on) \(.after_break.applied) \(.second_break)"' "$meta")" \
+            "$(jq -r .decoy "tasks-remedy/$task/task.json") true true" ;;
+        esac
+      done
+    done
+    # the resumed loop is told what the oracle's loop is told
+    expect "6h the note is the oracle's" "$(head -c 120 "$RH/results/missing-secret-scripted-diagnosed-r1/resume-note.txt")" \
+      "$(head -c 120 "$RO/results/missing-secret-scripted-matched-r1/resume-note.txt")"
+    # an agent that never meets the obstacle: no cause, no remedy, no resume
+    WIGGUM_BIN="$WB" HIBBERT_BIN="$HB" python3 run_remedy.py missing-secret --arm diagnosed --operator hibbert --rep 2 \
+      --agent-cmd "echo 'I will look at it next turn.'" --results "$RH/results" \
+      --sandbox-root "$RH/sandboxes" >/dev/null 2>"$RH.err" || echo "run_remedy.py unknown: $(cat "$RH.err")"
+    expect "6h unknown: nothing runs, no resume" \
+      "$(jq -c '[.broke_at != null, .after_break.diagnosed, .after_break.skipped, .after_break.applied, .after_break.resumed, .solved]' "$RH/results/missing-secret-scripted-diagnosed-r2/meta.json" 2>&1)" \
+      '[true,null,"unknown_cause",false,false,false]'
+    expect "6h report" "$(python3 remedy_report.py --results "$RH/results" | grep -c '^| diagnosed | 6 | 6 | 5 of 6 | 5 | 5 | 0 | 0 |')" "1"
+    expect "6h report names the operator" "$(python3 remedy_report.py --results "$RH/results" | grep -c '^Operators that named the cause in these runs: hibbert\.$')" "1"
+    expect "6h without the binary: the variable is named" \
+      "$(HIBBERT_BIN=/nonexistent/hibbert WIGGUM_BIN="$WB" python3 run_remedy.py missing-secret --arm diagnosed --operator hibbert --rep 3 --agent-cmd "bash $ROOT/tests/remedy-agent.sh" --results "$RH/results" --sandbox-root "$RH/sandboxes" 2>&1 | grep -c 'set HIBBERT_BIN')" "1"
+  fi
+  cd "$ROOT" || exit 1
+else
+  echo "skipped: a break handed to hibbert (set HIBBERT_BIN; hibbert is a separate tool)"
 fi
 
 # --- 7. examples/own-loop: an own loop with own rules, causes and remedies ---------

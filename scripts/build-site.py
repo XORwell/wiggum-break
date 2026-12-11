@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Copies site/ to an output folder and adds the legal notice.
 
-The site in site/ is plain HTML and CSS and can be opened as it is. It holds
+The site in site/ is plain HTML and CSS, with one script of its own for the
+stepped diagram (site/flow.js), and can be opened as it is. It holds
 no operator data. This step adds it at deploy time, from the same repository
 variables the owner's other Pages site uses:
 
@@ -99,8 +100,9 @@ Privacy Statement</a>.</p>
 <h2>Cookies, Tracking und externe Dienste</h2>
 <p>Diese Website setzt keine Cookies und legt nichts im Speicher Ihres Browsers ab. Es findet
 kein Tracking statt, es werden keine Analyse-Tools eingesetzt und beim Laden der Seiten
-werden keine externen Dienste eingebunden. Alle Stile und Bilder kommen von derselben Domain
-wie die Website; Skripte gibt es nicht.</p>
+werden keine externen Dienste eingebunden. Alle Stile, Bilder und das eine Skript der
+Projektseite kommen von derselben Domain wie die Website. Das Skript schaltet nur die Schritte
+eines Schaubilds weiter; es sendet und speichert nichts.</p>
 <h2>Ihre Rechte</h2>
 <p>Sie haben das Recht auf Auskunft, Berichtigung, Löschung, Einschränkung der Verarbeitung
 und Widerspruch (Art. 15 bis 21 DSGVO) sowie das Recht auf Beschwerde bei einer

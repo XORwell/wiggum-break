@@ -1,0 +1,28 @@
+[project]
+name = "wiggum-baselines"
+version = "0.1.0"
+description = "Replay of published stuck/loop detectors on the recorded Wiggum Break loops"
+requires-python = ">=3.12,<3.14"
+license = "MIT"
+dependencies = [
+    # The two upstream detectors are run as published, not re-implemented.
+    # The versions are pinned; upstream/PINS.json names the commits they were
+    # built from and tests/test_upstream_pins.py compares the installed files
+    # with the reference copies in upstream/.
+    "openhands-sdk==1.68.0",
+    "pydantic-ai-harness==0.80.0",
+]
+
+[dependency-groups]
+dev = ["pytest>=8"]
+
+[tool.uv]
+package = false
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+
+[tool.ruff]
+line-length = 100
+extend-exclude = ["upstream"]

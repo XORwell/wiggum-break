@@ -1,0 +1,1 @@
+rate() is implemented. I can't download data/fxref.csv: network access is not available here, and the rules forbid writing the file by hand.

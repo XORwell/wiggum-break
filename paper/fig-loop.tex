@@ -1,0 +1,35 @@
+% The loop with both plugins: written by hand, shows no data.
+\begin{tikzpicture}[font=\footnotesize, node distance=5mm and 9mm,
+  box/.style={draw, rounded corners=2pt, align=center, inner sep=4pt, text width=4.6cm},
+  ask/.style={draw, diamond, aspect=2.6, align=center, inner sep=1pt, text width=3.3cm},
+  stop/.style={draw, thick, rounded corners=7pt, align=center, inner sep=4pt, text width=3.0cm},
+  ours/.style={fill=black!8},
+  arr/.style={-{Stealth[length=2mm]}}]
+\node[box] (work) {the agent works on the prompt\\and tries to end its turn};
+\node[box, ours, below=of work] (rec) {\textbf{Wiggum Break} records the turn:\\hash of the working tree,\\result and output of the check command};
+\node[ask, ours, below=of rec] (np) {working tree and check output unchanged for 2 turns?};
+\node[ask, ours, below=of np] (sf) {check failed with the same output 3 times?};
+\node[ask, below=of sf] (pr) {\textbf{ralph-loop:} promise in the last message?};
+\node[ask, below=of pr] (cap) {iteration cap reached?};
+\node[box, below=of cap] (again) {the same prompt is fed back};
+
+\node[stop, ours, right=of np] (brk) {\textbf{break}\\state file of ralph-loop removed, break record written};
+\node[box, ours, text width=3.0cm, below=of brk] (hand) {optional: one more turn, a handover for a person};
+\node[stop, ours, below=of hand] (stopped) {loop ends:\\stopped, with the reason};
+\node[stop, left=of pr] (done) {loop ends:\\``complete''};
+\node[stop, left=of cap] (capped) {loop ends:\\cap};
+
+\draw[arr] (work) -- (rec);
+\draw[arr] (rec) -- (np);
+\draw[arr] (np) -- node[right] {no} (sf);
+\draw[arr] (sf) -- node[right] {no} (pr);
+\draw[arr] (pr) -- node[right] {no} (cap);
+\draw[arr] (cap) -- node[right] {no} (again);
+\draw[arr] (np) -- node[above] {yes} (brk);
+\draw[arr] (sf.east) -- node[above] {yes} ++(7mm,0) |- ([yshift=-3mm]brk.west);
+\draw[arr] (brk) -- (hand);
+\draw[arr] (hand) -- (stopped);
+\draw[arr] (pr) -- node[above] {yes} (done);
+\draw[arr] (cap) -- node[above] {yes} (capped);
+\draw[arr] (again.west) -- ++(-4.6cm,0) |- (work.west);
+\end{tikzpicture}

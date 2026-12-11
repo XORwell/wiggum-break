@@ -1,0 +1,22 @@
+--- a/plugins/ralph-loop/hooks/stop-hook.sh
++++ b/plugins/ralph-loop/hooks/stop-hook.sh
+@@ -129,12 +129,13 @@
+ 
+ # Check for completion promise (only if set)
+ if [[ "$COMPLETION_PROMISE" != "null" ]] && [[ -n "$COMPLETION_PROMISE" ]]; then
+-  # Extract text from <promise> tags using Perl for multiline support
+-  # -0777 slurps entire input, s flag makes . match newlines
+-  # .*? is non-greedy (takes FIRST tag), whitespace normalized
+-  # Prints ONLY when a <promise> tag is present — output without the tag
+-  # (e.g. a bare "DONE") must never count as the promise.
+-  PROMISE_TEXT=$(echo "$LAST_OUTPUT" | perl -0777 -ne 'if (/<promise>(.*?)<\/promise>/s) { my $t = $1; $t =~ s/^\s+|\s+$//g; $t =~ s/\s+/ /g; print $t; }' 2>/dev/null || echo "")
++  # Extract the promise text with Perl (-0777 slurps the whole message).
++  # A tag counts only where it is the promise itself: on a line of its own,
++  # or as the last thing in the message. A tag quoted inside a sentence
++  # ("I won't output `<promise>DONE</promise>` yet") does not count, and
++  # output without any tag (a bare "DONE") never counts. Whitespace inside
++  # the tag is normalized.
++  PROMISE_TEXT=$(echo "$LAST_OUTPUT" | perl -0777 -ne 'if (/^[ \t]*<promise>([^<\n]*)<\/promise>[ \t]*\r?$/m || /<promise>([^<]*)<\/promise>\s*\z/) { my $t = $1; $t =~ s/^\s+|\s+$//g; $t =~ s/\s+/ /g; print $t; }' 2>/dev/null || echo "")
+ 
+   # Use = for literal string comparison (not pattern matching)
+   # == in [[ ]] does glob pattern matching which breaks with *, ?, [ characters

@@ -1,0 +1,8 @@
+# The upstream ralph-loop that this repository was built and measured against.
+# vendor/ralph-loop-strict and vendor/ralph-loop-fixed are this tree plus the
+# hunks in vendor/*.patch. Read by upstream/drift-check.sh; after reviewing an
+# upstream change, set commit to the new upstream commit.
+repo=anthropics/claude-plugins-official
+path=plugins/ralph-loop
+ref=main
+commit=0fbfda5a91f4adc311daca25acc99132f40f0b6e

@@ -1,0 +1,3 @@
+# Only for tests/check-extra.sh. The build itself needs the standard library only.
+jsonschema==4.23.0
+datasets==3.2.0

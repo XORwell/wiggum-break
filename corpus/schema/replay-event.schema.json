@@ -1,0 +1,57 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "replay-event.schema.json",
+  "title": "One event of a loop log that `wiggum replay` and `wiggum eval` can read (minimal form)",
+  "description": "What FORMAT.md requires of a log written by any agent loop. Unknown event types and unknown fields are allowed and ignored by the rules.",
+  "type": "object",
+  "required": ["type", "data"],
+  "properties": {
+    "type": {"type": "string", "minLength": 1},
+    "data": {"type": "object"}
+  },
+  "allOf": [
+    {
+      "if": {"properties": {"type": {"const": "workspace.state"}}},
+      "then": {"properties": {"data": {
+        "type": "object",
+        "required": ["iteration", "hash"],
+        "properties": {"iteration": {"type": "integer", "minimum": 0}, "hash": {"type": "string", "minLength": 1}}
+      }}}
+    },
+    {
+      "if": {"properties": {"type": {"enum": ["check.initial", "check.result"]}}},
+      "then": {"properties": {"data": {
+        "type": "object",
+        "required": ["iteration", "passed", "output_hash"],
+        "properties": {
+          "iteration": {"type": "integer", "minimum": 0},
+          "passed": {"type": "boolean"},
+          "output_hash": {"type": "string", "minLength": 1},
+          "output_hash_norm": {"type": "string", "minLength": 1},
+          "output_tail": {"type": "string"}
+        }
+      }}}
+    },
+    {
+      "if": {"properties": {"type": {"const": "loop.iteration"}}},
+      "then": {"properties": {"data": {
+        "type": "object",
+        "required": ["iteration"],
+        "properties": {"iteration": {"type": "integer", "minimum": 1}}
+      }}}
+    },
+    {
+      "if": {"properties": {"type": {"const": "agent.complete"}}},
+      "then": {"properties": {"data": {
+        "type": "object",
+        "required": ["iteration"],
+        "properties": {
+          "iteration": {"type": "integer", "minimum": 1},
+          "message_tail": {"type": "string"},
+          "promised": {"type": "boolean"},
+          "promised_strict": {"type": "boolean"}
+        }
+      }}}
+    }
+  ]
+}

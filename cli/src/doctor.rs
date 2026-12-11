@@ -89,6 +89,7 @@ const PATTERNS: &[&str] = &[
     "asks_human",
     "same_message",
     "output_cycle",
+    "first_repeat",
 ];
 
 /// Environment variables that override the file.
@@ -748,6 +749,7 @@ mod tests {
         assert_eq!(nearest("chek", KEYS), Some("check"));
         assert_eq!(nearest("stop_on_Pass", KEYS), Some("stop_on_pass"));
         assert_eq!(nearest("output_cylce", PATTERNS), Some("output_cycle"));
+        assert_eq!(nearest("first_repaet", PATTERNS), Some("first_repeat"));
         assert_eq!(nearest("colour", KEYS), None);
     }
 

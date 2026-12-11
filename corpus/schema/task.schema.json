@@ -1,0 +1,22 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "task.schema.json",
+  "title": "One task (one line of tasks.jsonl)",
+  "type": "object",
+  "required": ["task_set", "task", "category", "shape", "prompt", "check", "check_lib", "source"],
+  "additionalProperties": false,
+  "properties": {
+    "task_set": {"enum": ["pilot", "confirmation", "outside", "confirm2", "remedy"]},
+    "task": {"type": "string", "minLength": 1},
+    "category": {"type": "string", "description": "What the task was built to do, decided before the runs."},
+    "shape": {"type": "string", "description": "One line on how the task behaves."},
+    "cause": {"type": "string", "description": "Remedy tasks: the reason the task is stuck for."},
+    "decoy": {"type": "string", "description": "Remedy tasks: the cause whose remedy the arm mismatched applies."},
+    "prompt": {"type": "string", "description": "PROMPT.md of the task repository, the text every iteration is given."},
+    "check": {"type": "string", "description": "The check script of the task (check.sh)."},
+    "check_lib": {"type": ["string", "null"], "description": "The shell library the check script sources (check-lib.sh of the task set), where there is one."},
+    "source": {"type": "string", "description": "Who wrote the task repository."},
+    "exercises": {"type": "object", "description": "Outside and confirm2 tasks: Exercism exercise and its difficulty."},
+    "injected": {"type": ["object", "null"], "description": "Outside tasks: the test that was copied and contradicted."}
+  }
+}

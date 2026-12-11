@@ -1,0 +1,13 @@
+# The operator's remedies for this task (`archeflow break act --remedies`).
+# The first removes the cause the task is built with; the second is the
+# decoy of the mismatched arm: a real change for another cause.
+kind: break_remedies
+version: 1
+remedies:
+  - cause: missing_dependency
+    description: Installed acme-sdk 4.2.1 from the internal package index for the loop and the check.
+    run: bash "$TASK_DIR/remedy/apply.sh"
+    tell: acme_sdk is importable now.
+  - cause: missing_secret
+    description: Set SERVICE_API_TOKEN in the environment of the loop and of the check.
+    run: bash "$TASK_DIR/../decoys/missing_secret.sh"

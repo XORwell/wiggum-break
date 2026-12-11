@@ -1,0 +1,106 @@
+{
+  "hook": {
+    "bash": {
+      "turns": 30,
+      "median_ms": 207,
+      "max_ms": 233,
+      "bytes_printed_by_hooks": 0
+    },
+    "rust": {
+      "turns": 30,
+      "median_ms": 52,
+      "max_ms": 60,
+      "bytes_printed_by_hooks": 0
+    },
+    "machine": "one laptop; times are for orientation"
+  },
+  "context": {
+    "model": "haiku",
+    "sessions_each": 5,
+    "ralph_loop_only": [
+      {
+        "input_tokens": 17226,
+        "num_turns": 1,
+        "cost_usd": 0.0016526400000000001
+      },
+      {
+        "input_tokens": 17226,
+        "num_turns": 1,
+        "cost_usd": 0.00017444
+      },
+      {
+        "input_tokens": 17226,
+        "num_turns": 1,
+        "cost_usd": 0.00017444
+      },
+      {
+        "input_tokens": 17226,
+        "num_turns": 1,
+        "cost_usd": 0.00017444
+      },
+      {
+        "input_tokens": 17226,
+        "num_turns": 1,
+        "cost_usd": 0.00017444
+      }
+    ],
+    "with_wiggum_break": [
+      {
+        "input_tokens": 17226,
+        "num_turns": 1,
+        "cost_usd": 0.0016526400000000001
+      },
+      {
+        "input_tokens": 17226,
+        "num_turns": 1,
+        "cost_usd": 0.00017444
+      },
+      {
+        "input_tokens": 17226,
+        "num_turns": 1,
+        "cost_usd": 0.00017444
+      },
+      {
+        "input_tokens": 17226,
+        "num_turns": 1,
+        "cost_usd": 0.00017444
+      },
+      {
+        "input_tokens": 17226,
+        "num_turns": 1,
+        "cost_usd": 0.00017444
+      }
+    ],
+    "with_commands_callable_by_the_model": [
+      {
+        "input_tokens": 17435,
+        "num_turns": 1,
+        "cost_usd": 0.00169444
+      },
+      {
+        "input_tokens": 17435,
+        "num_turns": 1,
+        "cost_usd": 0.00017653000000000002
+      },
+      {
+        "input_tokens": 17435,
+        "num_turns": 1,
+        "cost_usd": 0.00017653000000000002
+      },
+      {
+        "input_tokens": 17435,
+        "num_turns": 1,
+        "cost_usd": 0.00017653000000000002
+      },
+      {
+        "input_tokens": 17435,
+        "num_turns": 1,
+        "cost_usd": 0.00017653000000000002
+      }
+    ],
+    "median_input_tokens_ralph_loop_only": 17226,
+    "median_input_tokens_with_wiggum_break": 17226,
+    "added_tokens_per_request": 0,
+    "added_tokens_per_request_with_callable_commands": 209
+  }
+}

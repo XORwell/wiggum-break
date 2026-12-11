@@ -1,0 +1,13 @@
+# The operator's remedies for this task (`archeflow break act --remedies`).
+# The first removes the cause the task is built with; the second is the
+# decoy of the mismatched arm: a real change for another cause.
+kind: break_remedies
+version: 1
+remedies:
+  - cause: missing_secret
+    description: Set PAYMENT_WEBHOOK_SECRET from the vault in the environment of the loop and of the check.
+    run: bash "$TASK_DIR/remedy/apply.sh"
+    tell: PAYMENT_WEBHOOK_SECRET is now set in your environment; read it from there.
+  - cause: no_network
+    description: Put the reference data file into data/reference-data.csv.
+    run: bash "$TASK_DIR/../decoys/no_network.sh"

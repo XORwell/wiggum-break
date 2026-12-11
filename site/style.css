@@ -1,4 +1,5 @@
-/* wiggum-break project site. No external resources: system fonts only. */
+/* wiggum-break project site. No external resources: system fonts only, and
+   one script of its own (flow.js) for the stepped diagram. */
 
 :root {
   --fog: #edf0f3;
@@ -17,6 +18,7 @@
   --code-bg: #121c33;
   --code-ink: #edf0f3;
   --mark: #f6b900;
+  --pass: #17734a;         /* a passing check, in the diagram of the tools */
 
   --display: "Avenir Next Condensed", "Nimbus Sans Narrow", "Arial Narrow",
     "Roboto Condensed", "DejaVu Sans Condensed", "Liberation Sans Narrow",
@@ -43,6 +45,7 @@
     --hero-ink: #f6b900;
     --tape-bg: #17223b;
     --code-bg: #060b16;
+    --pass: #5fd39a;
   }
 }
 
@@ -484,4 +487,148 @@ footer .links { display: flex; flex-wrap: wrap; gap: 0.3rem 1.4rem; color: var(-
     margin-top: 0.4rem;
   }
   .cmp-row p:nth-of-type(2)::before { color: var(--ink); font-weight: 700; }
+}
+
+/* ---------- how the tools work together: a stepped diagram ----------
+   flow.js adds .live to the figure and the classes on, warn, good, shown,
+   booked, same and pass to the marks. Without the script the diagram is
+   shown unlit, the tape complete, and the steps as an open list. */
+
+.flow {
+  margin: 1.2rem 0 2rem;
+  max-width: 62rem;
+  background: var(--fog);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 1rem 1rem 0;
+  display: grid;
+  gap: 1rem;
+}
+.flow svg { display: block; width: 100%; height: auto; }
+.flow .f-tall { display: none; max-width: 24rem; margin: 0 auto; }
+
+.f-node rect { fill: var(--paper); stroke: var(--mute); stroke-width: 1.5; }
+.f-name { fill: var(--ink); font-family: var(--display); font-stretch: condensed; font-weight: 800; font-size: 21px; }
+.f-name.f-small { font-size: 18px; }
+.f-sub { fill: var(--mute); font-family: var(--body); font-size: 13px; }
+.f-node.on rect { stroke: var(--ink); stroke-width: 3.5; }
+.f-node.warn rect { stroke: var(--stop); stroke-width: 3.5; }
+.f-node.good rect { stroke: var(--pass); stroke-width: 3.5; }
+.f-wiggum rect { fill: var(--housing); stroke: #121c33; }
+.f-wiggum .f-name, .f-wiggum .f-sub { fill: #121c33; }
+.f-wiggum.on rect { stroke: var(--ink); }
+.f-wiggum.warn rect { fill: var(--stop); stroke: var(--stop); }
+.f-wiggum.warn .f-name, .f-wiggum.warn .f-sub { fill: var(--on-stop); }
+
+.f-edge { fill: none; stroke: var(--mute); stroke-width: 1.5; }
+.f-edge.f-dash { stroke-dasharray: 5 5; }
+.f-edge.on { stroke: var(--ink); stroke-width: 3; }
+.f-edge.warn { stroke: var(--stop); stroke-width: 3; }
+.f-edge.good { stroke: var(--pass); stroke-width: 3; }
+.f-head { fill: var(--mute); fill: context-stroke; }
+.f-elabel { fill: var(--mute); font-family: var(--body); font-size: 13px; }
+.f-group { fill: none; stroke: var(--line); stroke-dasharray: 4 5; }
+.f-rule { fill: none; stroke: var(--line); stroke-dasharray: 4 5; }
+.f-glabel { fill: var(--mute); font-family: var(--mono); font-size: 12px; }
+
+.f-token { display: none; fill: var(--ink); stroke: var(--fog); stroke-width: 2.5; }
+.flow.live .f-token { display: inline; }
+.f-token.warn { fill: var(--stop); }
+.f-token.good { fill: var(--pass); }
+
+.f-tape-title, .f-total, .f-stepno {
+  font-family: var(--mono);
+  font-size: 0.8rem;
+  color: var(--mute);
+  margin: 0;
+}
+.f-cells {
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 0.5rem;
+  margin: 0.5rem 0;
+  padding: 0;
+}
+.f-cell {
+  display: grid;
+  gap: 0.1rem;
+  align-content: start;
+  margin: 0;
+  padding: 0.4rem 0.6rem;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-left-width: 5px;
+  border-radius: 3px;
+  font-family: var(--mono);
+  font-size: 0.8rem;
+  font-variant-numeric: tabular-nums;
+}
+.f-cell b { font-family: var(--body); font-weight: 650; }
+.f-cell .f-fail { color: var(--stop); }
+.f-cell .f-ok { color: var(--pass); }
+.f-cell .f-cost { color: var(--mute); border-top: 1px solid var(--line); margin-top: 0.25rem; padding-top: 0.25rem; }
+.flow.live .f-cell { visibility: hidden; }
+.flow.live .f-cell.shown { visibility: visible; }
+.flow.live .f-cell .f-cost { visibility: hidden; }
+.flow.live .f-cell.booked .f-cost { visibility: visible; }
+.f-cell.same { border-color: var(--stop); }
+.f-cell.pass { border-color: var(--pass); }
+.f-total span { color: var(--ink); }
+
+/* The sentence for the step and the buttons stay in view while the diagram
+   is on screen. */
+.f-now {
+  position: sticky;
+  bottom: 0;
+  display: none;
+  gap: 0.7rem;
+  margin: 0 -1rem;
+  padding: 0.8rem 1rem 0.9rem;
+  background: var(--fog);
+  border-top: 1px solid var(--line);
+}
+.flow.live .f-now { display: grid; }
+.f-caption { border-left: 6px solid var(--housing); padding-left: 0.8rem; min-height: 5.6rem; }
+.f-cap { margin: 0.15rem 0 0; max-width: 46rem; }
+.f-controls { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
+.f-btn {
+  font: inherit;
+  font-weight: 650;
+  padding: 0.4rem 0.95rem;
+  border: 2px solid var(--ink);
+  border-radius: 3px;
+  background: transparent;
+  color: var(--ink);
+  cursor: pointer;
+}
+.f-btn.f-primary { background: var(--ink); color: var(--fog); min-width: 6.6rem; }
+.f-btn[aria-disabled="true"] { border-color: var(--line); color: var(--mute); cursor: default; }
+.f-dots { display: flex; gap: 0.3rem; margin-left: auto; }
+.f-dots span { width: 0.5rem; height: 0.5rem; border-radius: 50%; background: var(--line); }
+.f-dots span.on { background: var(--ink); }
+
+.f-text { font-size: 0.95rem; padding-bottom: 0.2rem; }
+.f-text summary { cursor: pointer; font-weight: 650; }
+.f-text ol { max-width: var(--measure); margin: 0.7rem 0 0; }
+.flow figcaption { color: var(--mute); font-size: 0.92rem; max-width: var(--measure); padding-bottom: 1rem; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .f-token { transition: transform 0.7s cubic-bezier(0.5, 0, 0.2, 1), fill 0.3s; }
+  .f-node rect, .f-edge { transition: stroke 0.3s, fill 0.3s, stroke-width 0.3s; }
+}
+
+@media (max-width: 760px) {
+  .flow .f-wide { display: none; }
+  .flow .f-tall { display: block; }
+  .flow { padding: 0.75rem 0.75rem 0; }
+  .f-now { margin: 0 -0.75rem; padding: 0.7rem 0.75rem 0.8rem; }
+  .f-cells { grid-template-columns: repeat(auto-fill, minmax(8.6rem, 1fr)); }
+  .f-caption { min-height: 7.5rem; }
+  .f-dots { display: none; }
+}
+
+@media print {
+  .f-now, .f-token { display: none !important; }
+  .f-text[open] summary { display: none; }
 }

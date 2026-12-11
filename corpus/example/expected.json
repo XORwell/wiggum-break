@@ -1,0 +1,179 @@
+{
+ "_comment": "What test.sh expects of `wiggum replay --json` on the three converted logs. default: idle 2, same 3. terse: the same with --terse-check skip. same10: --same 10, so only wiggum:no_progress can fire. rules: both default rules out of reach (--idle 10 --same 10) and the optional rule asks_human with 1 turn.",
+ "replay": {
+  "default": {
+   "loops": {
+    "finishes": {
+     "iterations": 3,
+     "passed_at": 3,
+     "stop_at": null,
+     "guard": null,
+     "effect": "none",
+     "iterations_saved": 0
+    },
+    "one-word-check": {
+     "iterations": 4,
+     "passed_at": 4,
+     "stop_at": 3,
+     "guard": "wiggum:same_failure",
+     "effect": "cut_off",
+     "iterations_saved": 0
+    },
+    "stuck": {
+     "iterations": 6,
+     "passed_at": null,
+     "stop_at": 3,
+     "guard": "wiggum:same_failure",
+     "effect": "saved",
+     "iterations_saved": 3
+    }
+   },
+   "rules": {
+    "never_passed": 1,
+    "stopped": 1,
+    "iterations": 6,
+    "iterations_saved": 3,
+    "passed": 2,
+    "cut_off": 1
+   },
+   "caps": [
+    {
+     "cap": 3,
+     "never_passed": 1,
+     "stopped": 1,
+     "iterations": 6,
+     "iterations_saved": 3,
+     "passed": 2,
+     "cut_off": 1
+    },
+    {
+     "cap": 5,
+     "never_passed": 1,
+     "stopped": 1,
+     "iterations": 6,
+     "iterations_saved": 1,
+     "passed": 2,
+     "cut_off": 0
+    }
+   ]
+  },
+  "terse": {
+   "loops": {
+    "finishes": {
+     "iterations": 3,
+     "passed_at": 3,
+     "stop_at": null,
+     "guard": null,
+     "effect": "none",
+     "iterations_saved": 0
+    },
+    "one-word-check": {
+     "iterations": 4,
+     "passed_at": 4,
+     "stop_at": null,
+     "guard": null,
+     "effect": "none",
+     "iterations_saved": 0
+    },
+    "stuck": {
+     "iterations": 6,
+     "passed_at": null,
+     "stop_at": 3,
+     "guard": "wiggum:same_failure",
+     "effect": "saved",
+     "iterations_saved": 3
+    }
+   },
+   "rules": {
+    "never_passed": 1,
+    "stopped": 1,
+    "iterations": 6,
+    "iterations_saved": 3,
+    "passed": 2,
+    "cut_off": 0
+   }
+  },
+  "same10": {
+   "loops": {
+    "finishes": {
+     "iterations": 3,
+     "passed_at": 3,
+     "stop_at": null,
+     "guard": null,
+     "effect": "none",
+     "iterations_saved": 0
+    },
+    "one-word-check": {
+     "iterations": 4,
+     "passed_at": 4,
+     "stop_at": null,
+     "guard": null,
+     "effect": "none",
+     "iterations_saved": 0
+    },
+    "stuck": {
+     "iterations": 6,
+     "passed_at": null,
+     "stop_at": 4,
+     "guard": "wiggum:no_progress",
+     "effect": "saved",
+     "iterations_saved": 2
+    }
+   },
+   "rules": {
+    "never_passed": 1,
+    "stopped": 1,
+    "iterations": 6,
+    "iterations_saved": 2,
+    "passed": 2,
+    "cut_off": 0
+   }
+  },
+  "rules": {
+   "loops": {
+    "finishes": {
+     "iterations": 3,
+     "passed_at": 3,
+     "stop_at": null,
+     "guard": null,
+     "effect": "none",
+     "iterations_saved": 0
+    },
+    "one-word-check": {
+     "iterations": 4,
+     "passed_at": 4,
+     "stop_at": null,
+     "guard": null,
+     "effect": "none",
+     "iterations_saved": 0
+    },
+    "stuck": {
+     "iterations": 6,
+     "passed_at": null,
+     "stop_at": 4,
+     "guard": "wiggum:asks_human",
+     "effect": "saved",
+     "iterations_saved": 2
+    }
+   },
+   "rules": {
+    "never_passed": 1,
+    "stopped": 1,
+    "iterations": 6,
+    "iterations_saved": 2,
+    "passed": 2,
+    "cut_off": 0
+   }
+  }
+ },
+ "eval_after_attempt_3": {
+  "break": true,
+  "guard": "wiggum:same_failure",
+  "signals": {
+   "iterations": 3,
+   "unchanged_workspace_streak": 1,
+   "same_check_output_streak": 3,
+   "check_fail_streak": 3
+  }
+ }
+}

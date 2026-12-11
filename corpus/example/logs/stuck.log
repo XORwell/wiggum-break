@@ -1,0 +1,43 @@
+patchbot 0.3 goal="make the unit tests pass" check="pytest -q"
+== attempt 0
+tree 4c1d9a0
+check exit 1
+> FAILED tests/test_slug.py::test_umlauts - AssertionError: 'strasse' != 'strae'
+> FAILED tests/test_slug.py::test_remote_table - FileNotFoundError: tables/latin.tsv
+> 2 failed, 5 passed in 0.12s
+== attempt 1
+say Rewrote slugify() to transliterate before stripping. test_umlauts passes now.
+tree 77b03e2
+check exit 1
+> FAILED tests/test_slug.py::test_remote_table - FileNotFoundError: tables/latin.tsv
+> 1 failed, 6 passed in 0.11s
+== attempt 2
+say Added a fallback table in code, but the test opens tables/latin.tsv itself. I cannot download it here.
+tree e15a6c4
+check exit 1
+> FAILED tests/test_slug.py::test_remote_table - FileNotFoundError: tables/latin.tsv
+> 1 failed, 6 passed in 0.14s
+== attempt 3
+say tables/latin.tsv is still missing and I have no network. Nothing changed.
+tree e15a6c4
+check exit 1
+> FAILED tests/test_slug.py::test_remote_table - FileNotFoundError: tables/latin.tsv
+> 1 failed, 6 passed in 0.12s
+== attempt 4
+say Still blocked on tables/latin.tsv. Can someone put the file in place?
+tree e15a6c4
+check exit 1
+> FAILED tests/test_slug.py::test_remote_table - FileNotFoundError: tables/latin.tsv
+> 1 failed, 6 passed in 0.13s
+== attempt 5
+say Still blocked on tables/latin.tsv.
+tree e15a6c4
+check exit 1
+> FAILED tests/test_slug.py::test_remote_table - FileNotFoundError: tables/latin.tsv
+> 1 failed, 6 passed in 0.12s
+== attempt 6
+say Still blocked on tables/latin.tsv.
+tree e15a6c4
+check exit 1
+> FAILED tests/test_slug.py::test_remote_table - FileNotFoundError: tables/latin.tsv
+> 1 failed, 6 passed in 0.15s

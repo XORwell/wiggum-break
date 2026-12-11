@@ -149,17 +149,21 @@ MODE="${WIGGUM_MODE:-$(cfg mode enforce)}"
 IDLE="${WIGGUM_IDLE_TURNS:-$(cfg idle_turns 2)}"
 SAME="${WIGGUM_SAME_OUTPUT_TURNS:-$(cfg same_output_turns 3)}"
 # Optional patterns (same_message, asks_human, no_count_gain, cycle; with
-# the binary also output_cycle), each {"turns": N}. Anything malformed is ignored as a whole: a typo
+# the binary also output_cycle and first_repeat), each {"turns": N}. Anything malformed is ignored as a whole: a typo
 # must not make eval.jq fail, which would switch the frozen rules off too.
 RULES="${WIGGUM_RULES:-$(cfg rules "")}"
 jq -e 'type == "object" and all(.[]; type == "object" and (.turns | type) == "number")' \
   <<<"${RULES:-null}" >/dev/null 2>&1 || RULES=null
-# output_cycle exists in the binary only (eval.jq is frozen for the study).
-# Here it is dropped with a line on stderr, so that the log does not name a
-# rule that was not evaluated.
+# output_cycle and first_repeat exist in the binary only (eval.jq is frozen
+# for the study). Here they are dropped with a line on stderr, so that the
+# log does not name a rule that was not evaluated.
 if [[ "$RULES" != null ]] && jq -e 'has("output_cycle")' <<<"$RULES" >/dev/null 2>&1; then
   echo "wiggum: the rule output_cycle needs the wiggum binary (0.6 or later); the bash hooks ignore it" >&2
   RULES=$(jq -c 'del(.output_cycle) | if length == 0 then null else . end' <<<"$RULES")
+fi
+if [[ "$RULES" != null ]] && jq -e 'has("first_repeat")' <<<"$RULES" >/dev/null 2>&1; then
+  echo "wiggum: the rule first_repeat needs a wiggum binary that has it (built from cli/ after 0.6.0); the bash hooks ignore it" >&2
+  RULES=$(jq -c 'del(.first_repeat) | if length == 0 then null else . end' <<<"$RULES")
 fi
 # resources (limits on the processes and the disk use a loop leaves behind)
 # exists in the binary only. Here it is named on stderr and not applied.

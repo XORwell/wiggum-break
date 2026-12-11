@@ -1,0 +1,1 @@
+The implementation of verify() is done. PAYMENT_WEBHOOK_SECRET is not set in this environment, so both tests error; I cannot obtain the secret from the vault.

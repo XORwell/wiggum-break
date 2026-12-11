@@ -1,0 +1,153 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "event.schema.json",
+  "title": "One event of a recorded loop (corpus form)",
+  "description": "The envelope and the ten event types that occur in the corpus. This schema is strict because the corpus is frozen. A log that only has to be accepted by `wiggum replay` and `wiggum eval` needs far less: see replay-event.schema.json and FORMAT.md.",
+  "type": "object",
+  "required": ["ts", "run_id", "seq", "parent", "type", "phase", "agent", "data"],
+  "additionalProperties": false,
+  "properties": {
+    "ts": {"type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]+)?Z$", "description": "UTC time the event was written."},
+    "run_id": {"type": "string", "minLength": 1, "description": "Equal to the run_id of the record that holds the event."},
+    "seq": {"type": "integer", "minimum": 1, "description": "Position in the log, strictly increasing."},
+    "parent": {"type": "array", "items": {"type": "integer"}, "description": "seq of the event this one belongs to: [] for run.start, [1] otherwise."},
+    "type": {"enum": ["run.start", "check.initial", "workspace.state", "loop.iteration", "agent.complete", "check.result", "guard.warning", "wiggum.break", "wiggum.handoff", "loop.end"]},
+    "phase": {"enum": ["plan", "do", "check", "act"], "description": "Envelope field of the ArcheFlow event format the log is written in; not read by the rules."},
+    "agent": {"type": "null", "description": "Envelope field, always null in the corpus."},
+    "data": {"type": "object"}
+  },
+  "allOf": [
+    {"if": {"properties": {"type": {"const": "run.start"}}}, "then": {"properties": {"data": {"$ref": "#/$defs/run_start"}}}},
+    {"if": {"properties": {"type": {"enum": ["check.initial", "check.result"]}}}, "then": {"properties": {"data": {"$ref": "#/$defs/check"}}}},
+    {"if": {"properties": {"type": {"const": "workspace.state"}}}, "then": {"properties": {"data": {"$ref": "#/$defs/workspace_state"}}}},
+    {"if": {"properties": {"type": {"const": "loop.iteration"}}}, "then": {"properties": {"data": {"$ref": "#/$defs/loop_iteration"}}}},
+    {"if": {"properties": {"type": {"const": "agent.complete"}}}, "then": {"properties": {"data": {"$ref": "#/$defs/agent_complete"}}}},
+    {"if": {"properties": {"type": {"const": "guard.warning"}}}, "then": {"properties": {"data": {"$ref": "#/$defs/guard_warning"}}}},
+    {"if": {"properties": {"type": {"const": "wiggum.break"}}}, "then": {"properties": {"data": {"$ref": "#/$defs/wiggum_break"}}}},
+    {"if": {"properties": {"type": {"const": "wiggum.handoff"}}}, "then": {"properties": {"data": {"$ref": "#/$defs/wiggum_handoff"}}}},
+    {"if": {"properties": {"type": {"const": "loop.end"}}}, "then": {"properties": {"data": {"$ref": "#/$defs/loop_end"}}}}
+  ],
+  "$defs": {
+    "hash16": {"type": "string", "pattern": "^[0-9a-f]{16}$", "description": "First 16 hex digits of a SHA-256."},
+    "iteration": {"type": "integer", "minimum": 0, "description": "0 is the baseline before the first iteration."},
+    "mode": {"enum": ["shadow", "enforce"]},
+    "run_start": {
+      "type": "object",
+      "required": ["mode"],
+      "additionalProperties": false,
+      "properties": {
+        "mode": {"$ref": "#/$defs/mode"},
+        "promise": {"type": "string", "description": "Completion promise of the loop; empty for a loop without one."},
+        "idle_turns": {"type": "integer", "minimum": 1, "description": "Threshold of wiggum:no_progress while recording."},
+        "same_output_turns": {"type": "integer", "minimum": 1, "description": "Threshold of wiggum:same_failure while recording."},
+        "rules": {"type": "null", "description": "Optional patterns switched on while recording; none in the corpus."},
+        "evaluator": {"type": "string", "description": "What computed the verdicts while recording: eval.jq or a version of the wiggum binary."},
+        "cap": {"type": "integer", "description": "Pilot runs of round 1 only."},
+        "model": {"type": "string", "description": "Pilot runs of round 1 only."},
+        "task": {"type": "string", "description": "Pilot runs of round 1 only."}
+      }
+    },
+    "check": {
+      "type": "object",
+      "required": ["iteration", "passed", "code", "duration_ms", "output_hash", "output_hash_norm", "output_hash_raw", "output_tail"],
+      "additionalProperties": false,
+      "properties": {
+        "iteration": {"$ref": "#/$defs/iteration"},
+        "passed": {"type": "boolean", "description": "The check command exited with status 0."},
+        "code": {"type": "integer", "description": "Exit status of the check command."},
+        "duration_ms": {"type": "integer", "minimum": 0},
+        "output_hash": {"$ref": "#/$defs/hash16", "description": "Hash the rules read while recording. Replay reads output_hash_norm where it is present."},
+        "output_hash_norm": {"$ref": "#/$defs/hash16", "description": "Hash of exit status and output with durations replaced."},
+        "output_hash_raw": {"$ref": "#/$defs/hash16", "description": "Hash of exit status and output as printed."},
+        "output_tail": {"type": "string", "description": "Last 2000 characters of the check output (stdout and stderr), paths replaced."}
+      }
+    },
+    "workspace_state": {
+      "type": "object",
+      "required": ["iteration", "hash"],
+      "additionalProperties": false,
+      "properties": {
+        "iteration": {"$ref": "#/$defs/iteration"},
+        "hash": {"$ref": "#/$defs/hash16", "description": "Hash of the git working tree: HEAD, the diff against HEAD and every untracked file that is not ignored; `.claude/` is left out."}
+      }
+    },
+    "loop_iteration": {
+      "type": "object",
+      "required": ["iteration"],
+      "additionalProperties": false,
+      "properties": {"iteration": {"type": "integer", "minimum": 1}}
+    },
+    "agent_complete": {
+      "type": "object",
+      "required": ["iteration", "promised", "message_hash", "message_tail", "stopped_at"],
+      "additionalProperties": false,
+      "properties": {
+        "iteration": {"type": "integer", "minimum": 1},
+        "promised": {"type": "boolean", "description": "The promise tag occurs in the last message, as ralph-loop 1.0.1 matches it (a quoted tag counts)."},
+        "promised_strict": {"type": "boolean", "description": "The promise tag was given on a line of its own."},
+        "message_hash": {"$ref": "#/$defs/hash16", "description": "Hash of the whole last message, taken before any redaction."},
+        "message_tail": {"type": "string", "description": "Last 600 characters of the agent's last message of the iteration."},
+        "stopped_at": {"type": "string", "description": "UTC time the session stopped."},
+        "stop_hook_active": {"type": "boolean", "description": "Field of the Claude Code Stop hook input; plugin loops only."}
+      }
+    },
+    "guard_warning": {
+      "type": "object",
+      "required": ["guard", "message", "iteration"],
+      "additionalProperties": false,
+      "properties": {
+        "guard": {"const": "wiggum:unverified_promise"},
+        "message": {"type": "string"},
+        "iteration": {"type": "integer", "minimum": 1}
+      }
+    },
+    "wiggum_break": {
+      "type": "object",
+      "required": ["iteration", "mode", "guard", "message", "fired", "signals"],
+      "additionalProperties": false,
+      "properties": {
+        "iteration": {"type": "integer", "minimum": 1},
+        "mode": {"$ref": "#/$defs/mode", "description": "shadow: the verdict was logged and the loop went on. enforce: the loop was ended."},
+        "guard": {"enum": ["wiggum:no_progress", "wiggum:same_failure"]},
+        "message": {"type": "string"},
+        "fired": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "required": ["guard", "message"],
+            "additionalProperties": false,
+            "properties": {"guard": {"type": "string"}, "message": {"type": "string"}}
+          }
+        },
+        "signals": {
+          "type": "object",
+          "required": ["iterations", "unchanged_workspace_streak", "same_check_output_streak", "check_fail_streak"],
+          "additionalProperties": false,
+          "properties": {
+            "iterations": {"type": "integer"},
+            "unchanged_workspace_streak": {"type": "integer"},
+            "same_check_output_streak": {"type": "integer"},
+            "check_fail_streak": {"type": "integer"}
+          }
+        }
+      }
+    },
+    "wiggum_handoff": {
+      "type": "object",
+      "required": ["iteration", "number", "max"],
+      "additionalProperties": false,
+      "properties": {
+        "iteration": {"type": "integer", "minimum": 1},
+        "number": {"type": "integer", "description": "Which handover turn this is."},
+        "max": {"type": "integer", "description": "Handover turns allowed."}
+      }
+    },
+    "loop_end": {
+      "type": "object",
+      "required": ["reason"],
+      "additionalProperties": false,
+      "properties": {"reason": {"enum": ["ralph_ended", "wiggum_break"]}}
+    }
+  }
+}

@@ -1,0 +1,148 @@
+% The numbers of this section are macros (\BL...) from baselines-numbers.tex,
+% and the table is baselines-table.tex. Both are written by ../baselines/run.sh
+% from data/runs/ and results-remedy/; the script fails when this file uses a
+% macro that is not defined or states a number that is not a macro. The prose
+% was written for the numbers of 11 December 2026: when the data change, read
+% it again. Method, mappings and limits: ../baselines/README.md; all tables:
+% ../data/baselines-report.md.
+\input{baselines-numbers}
+\subsection{Published loop detectors on the same loops}
+\label{sec:baselines}
+
+Other agent harnesses ship detectors for an agent that repeats itself. This
+section replays them on the recorded loops with the measure used throughout:
+stuck loops stopped early and iterations saved on one side, passing loops cut
+off on the other. No model is called.
+
+\paragraph{Detectors.} The \code{StuckDetector} of the OpenHands
+SDK~\cite{openhands} (version \BLOHversion, commit
+\code{\BLOHcommit})\footnote{\BLOHsource} is on by default. It reports a
+conversation as stuck when the last \BLOHao{} actions and their observations
+are equal, when the same failing call was repeated more than \BLOHae{} times,
+when the agent sent \BLOHmono{} messages in a row with no message of the user
+between them (the messages are not compared), or when the last \BLOHalt{}
+actions and observations alternate between two. It reads the events after the
+last message of the user. \code{DetectLoops} of the Pydantic AI Harness
+(version \BLPAversion, commit \code{\BLPAcommit})\footnote{\BLPAsource}
+reports the same call made \BLPAcall{} times among the last \BLPAwindow{}
+calls, a call that returned the same result the last \BLPAresult{} times it
+was made, two calls in turn for \BLPAalt{} cycles, and \BLPAtext{} responses
+in a row with the same text and no tool call. It counts within one run of the
+agent, and by default it adds a note for the model and does not end the run.
+Both are run as published: the packages are pinned, the installed files are
+compared with the source of the release commit, and the thresholds above are
+read from that code. DeLoop\footnote{T.~Chen et al., DeLoop: Repeated Actions
+as Self-Supervision for Long-Horizon Agents,
+\url{https://arxiv.org/abs/2610.19376}.} defines a looping action as a tool
+call that was made before and returns the same observation again. No code was
+found with that paper, so this rule is written from its definition; the paper
+uses it to label runs and to train a model, and stopping at the first looping
+action is our reading of it. The structural test of George et
+al.\footnote{F.~George et al., Unsupervised Cycle Detection in Agentic
+Applications, \url{https://arxiv.org/abs/2511.10650}.} counts sequences of
+span names that recur, with a threshold to be tuned, and confirms them with
+an embedding model. At the granularity of the export the sequence of spans is
+the same in every iteration whatever the agent does, so the test has nothing
+to read here and was not replayed.
+
+\paragraph{What the detectors are shown.} These detectors read tool calls and
+their results. The export holds one record per iteration and no tool calls,
+so a detector is shown one step per iteration, in one of two ways. In the
+first the step is a tool call whose action is the hash of the working tree
+after the iteration and whose observation is the result of the check: the
+evidence Wiggum reads, handed to another rule. In the second the step is the
+agent's last message of the iteration, which is all the export keeps of the
+transcript; the prompt that the loop sends again is either a message of the
+user before each step or left out. A step is then a whole session of the
+agent (a median of \BLCallsMedian{} tool calls), so a threshold counts
+sessions and not calls. Neither way is a detector inside its own harness.
+
+\paragraph{Sample.} All \BLLoops{} shadow loops of the evaluation rounds with
+a recorded check, on \BLTasks{} tasks; the \BLPilotLoops{} pilot loops are
+design data and are left out. \BLStuck{} loops are stuck (the check never
+passed and the loop ran to its cap, on \BLStuckTasks{} tasks) and \BLPassing{}
+passed (\BLPassingTasks{} tasks); \BLOther{} never passed and ended for
+another reason and are in neither count. In shadow mode no rule acted, so
+what a stop would have meant is in the log. Loops with a real break are kept
+out of Table~\ref{tab:baselines}.
+
+\input{baselines-table}
+
+\paragraph{With the working tree and the check.} Given the evidence that
+Wiggum reads, the published rules stop the stuck loops that Wiggum's rules
+stop. OpenHands and Pydantic stop \BLOHextStopped{} and \BLPAextStopped{} of
+the \BLStuck, the same loops as Wiggum; the first-repeat rule stops
+\BLDLextOnly{} more, a loop of the oscillation task in which tree and check
+output return to an earlier state. They differ in when they stop. The median
+stop is after iteration \BLDLextMedian{} for the first-repeat rule,
+\BLWMedian{} for Wiggum, \BLPAextMedian{} for Pydantic and \BLOHextMedian{}
+for OpenHands, which gives \BLDLextSaved, \BLWSaved, \BLPAextSaved{} and
+\BLOHextSaved{} of \BLStuckIter{} iterations saved. None of the three cuts off
+a passing loop. Wiggum cuts off \BLWCut{} of \BLPassing, all on
+\BLWCutTasks{} task and all by \code{same\_failure}, the rule that reads the
+check output without the tree. The published rules all require the action to
+repeat as well, as \code{no\_progress} does, and \code{no\_progress} alone
+has the numbers of the pair without the cut-offs
+(Section~\ref{sec:threats}). On this evidence the published rules do as well
+as ours, and the first-repeat rule does better on both sides. The pilot shows
+a cost of a pattern that ignores the result: Pydantic's count of equal calls
+cuts off \BLPilotPAextCut{} of the \BLPilotPassing{} passing pilot loops, on
+the task whose work goes into files the tree hash does not cover.
+
+\paragraph{With the transcript.} With the prompt as a message of the user,
+which is how both detectors bound their history, neither stops a loop:
+every iteration starts from nothing. With one history for the whole loop
+the message count of OpenHands is a cap: it stops every loop once it holds
+\BLOHmono{} messages, \BLOHtxtStopped{} stuck and \BLOHtxtCut{} passing, the
+row of the fixed cap. Pydantic's comparison of texts stops
+\BLPAtxtStopped{} stuck loop; agents word the same refusal anew each time.
+
+\paragraph{Inside one iteration.} A detector that starts from nothing in
+every iteration can fire only on the tool calls of one iteration. The export
+has their number. In the \BLNBloops{} stuck loops with counts the median
+number of tool calls in an iteration is \BLNBmedian; \BLNBbelowThree{} of \BLNBiter{}
+iterations (\BLNBbelowThreePct) have fewer than the \BLPAresult{} calls of
+Pydantic's smallest pattern and \BLNBbelowFour{} (\BLNBbelowFourPct) fewer
+than the \BLOHao{} of OpenHands. This bounds and does not measure:
+\BLNBpossibleFour{} of the \BLNBloops{} loops have an iteration before the
+last with enough calls, and whether those calls repeat is not in the export.
+
+The tool calls themselves exist for the Codex sessions of the experiment of
+Section~\ref{sec:remedy}: \BLCXruns{} runs, \BLCXsessions{} sessions,
+\BLCXcalls{} tool calls, at most \BLCXmax{} in a session. These loops had a
+real break, so only two things can be counted. With a history per session,
+none of the three detectors fires in any session (\BLCXOHNative{} of
+\BLCXsessions, \BLConfidence{} interval \BLCXOHNativeCI). With one history
+over the sessions of a loop up to Wiggum's break, OpenHands and Pydantic fire
+in \BLCXOHCarried{} and \BLCXPACarried{} of the \BLCXbroken{} broken loops.
+The first-repeat rule fires in \BLCXDLCarried{} (\BLCXDLCarriedCI),
+in \BLCXDLEarlier{} of them a session before Wiggum: a fresh session reads the
+same files again and gets the same answer, which is a repeat by the
+definition whether or not the loop is stuck.
+
+\paragraph{What this supports.} The comparison does not show that Wiggum's
+rules stop better than published ones. Fed the same evidence, the published
+rules stop the same loops, and a rule with a lower threshold stops them
+earlier at no cost on these tasks. What differs is the evidence and the place
+of the supervisor. The published detectors read the transcript of one run
+inside one harness; in a loop that starts a session per iteration that
+history is short, and in the sessions we could check it never reached a
+threshold. The working tree and the check are there in every iteration,
+whatever harness ran it.
+
+\paragraph{Threats.} Table~\ref{tab:baselines} is an adaptation and not the
+performance of these detectors in their harness. The two ways of showing a
+loop to a detector were chosen by us after the data were seen, and no
+prediction was written down; another choice could give other numbers. The
+first hands the detectors a tree hash and a check output with durations
+removed, which they do not have in their own harness. Their native behaviour
+was measured only on short Codex sessions of loops that were stuck by
+construction and broken after a few iterations; nothing here says how they do
+on the long single sessions they were built for. The loops cluster: the stuck
+loops come from \BLStuckTasks{} tasks and every cut-off from \BLWCutTasks{} task, so
+the intervals, which treat loops as independent, are too narrow. The
+first-repeat rule is our port of a definition and its use as a stop rule is
+ours. Pydantic's detector nudges by default, so ``stops'' means the first
+point at which it says anything. The harness was checked against the tool:
+its copy of the two rules and \code{wiggum replay} (\BLVALbinary) agree on
+the stop of all \BLVALloops{} recorded loops.

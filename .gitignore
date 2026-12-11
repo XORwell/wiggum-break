@@ -11,3 +11,9 @@ results-remedy/
 cli/target-loop/
 round4-work/
 results-r4*/
+results-confirm2/
+corpus/dist/
+corpus/dist.build-state.json
+paper/dist/
+# the example logs of the replay format are data, not build products
+!corpus/example/logs/*.log

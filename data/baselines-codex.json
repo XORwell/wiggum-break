@@ -1,0 +1,82 @@
+{
+ "available": true,
+ "runs": 40,
+ "sessions": 174,
+ "calls": 738,
+ "median_calls": 4.0,
+ "max_calls": 9,
+ "loop1_runs": 40,
+ "loop1_broken": 36,
+ "loop1_sessions": 100,
+ "break_iterations": {
+  "2": 8,
+  "3": 28
+ },
+ "rows": {
+  "openhands": {
+   "label": "OpenHands StuckDetector (4/3/3/6)",
+   "origin": "upstream",
+   "native": {
+    "k": 0,
+    "n": 174,
+    "lo": 0.0,
+    "hi": 0.020977306694394293
+   },
+   "native_patterns": {},
+   "carried_by_break": {
+    "k": 0,
+    "n": 36,
+    "lo": 0.0,
+    "hi": 0.0973937559144919
+   },
+   "carried_earlier": 0,
+   "carried_sessions": {},
+   "carried_patterns": {}
+  },
+  "pydantic": {
+   "label": "Pydantic AI Harness DetectLoops (5/3/3/3)",
+   "origin": "upstream",
+   "native": {
+    "k": 0,
+    "n": 174,
+    "lo": 0.0,
+    "hi": 0.020977306694394293
+   },
+   "native_patterns": {},
+   "carried_by_break": {
+    "k": 0,
+    "n": 36,
+    "lo": 0.0,
+    "hi": 0.0973937559144919
+   },
+   "carried_earlier": 0,
+   "carried_sessions": {},
+   "carried_patterns": {}
+  },
+  "deloop": {
+   "label": "DeLoop looping action (first repeat)",
+   "origin": "port",
+   "native": {
+    "k": 0,
+    "n": 174,
+    "lo": 0.0,
+    "hi": 0.020977306694394293
+   },
+   "native_patterns": {},
+   "carried_by_break": {
+    "k": 14,
+    "n": 36,
+    "lo": 0.23142440166214268,
+    "hi": 0.5653619525515745
+   },
+   "carried_earlier": 4,
+   "carried_sessions": {
+    "2": 6,
+    "3": 8
+   },
+   "carried_patterns": {
+    "looping_action": 14
+   }
+  }
+ }
+}

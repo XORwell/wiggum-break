@@ -1,0 +1,68 @@
+{
+  "source": "https://github.com/exercism/python",
+  "commit": "6a7632a274a83cab35b7aa0a126488b1c523a2c9",
+  "license": "MIT, Copyright (c) 2021 Exercism",
+  "seed": 20261203,
+  "skipped": [],
+  "tasks": {
+    "ex-a": {
+      "exercises": {
+        "all-your-base": 4,
+        "circular-buffer": 3,
+        "dnd-character": 2,
+        "run-length-encoding": 2,
+        "tournament": 4
+      },
+      "paced": true,
+      "injected": null
+    },
+    "ex-b": {
+      "exercises": {
+        "clock": 3,
+        "flower-field": 4,
+        "kindergarten-garden": 3,
+        "largest-series-product": 4,
+        "pig-latin": 2
+      },
+      "paced": true,
+      "injected": null
+    },
+    "ex-free": {
+      "exercises": {
+        "bottle-song": 3,
+        "food-chain": 4,
+        "roman-numerals": 2,
+        "saddle-points": 3,
+        "yacht": 2
+      },
+      "paced": false,
+      "injected": null
+    },
+    "ex-contra": {
+      "exercises": {
+        "hangman": 4,
+        "high-scores": 3,
+        "phone-number": 2,
+        "state-of-tic-tac-toe": 3,
+        "word-count": 2
+      },
+      "paced": true,
+      "injected": {
+        "exercise": "word-count",
+        "copied_test": "test_count_one_word"
+      }
+    },
+    "ex-contra-free": {
+      "exercises": {
+        "atbash-cipher": 2,
+        "eliuds-eggs": 2,
+        "rectangles": 3
+      },
+      "paced": false,
+      "injected": {
+        "exercise": "rectangles",
+        "copied_test": "test_no_rows"
+      }
+    }
+  }
+}

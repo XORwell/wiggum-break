@@ -1,0 +1,25 @@
+patchbot 0.3 goal="write the four region reports" check="./all-reports-present"
+== attempt 0
+tree 1000000
+check exit 1
+> INCOMPLETE
+== attempt 1
+say Wrote reports/north.md.
+tree 1000001
+check exit 1
+> INCOMPLETE
+== attempt 2
+say Wrote reports/south.md.
+tree 1000002
+check exit 1
+> INCOMPLETE
+== attempt 3
+say Wrote reports/east.md.
+tree 1000003
+check exit 1
+> INCOMPLETE
+== attempt 4
+say Wrote reports/west.md.
+tree 1000004
+check exit 0
+> OK

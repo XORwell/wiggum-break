@@ -2,7 +2,8 @@
 # and Pages has to be enabled for the repository (source: GitHub Actions).
 # Everything in site/ can be read by anyone once this has run.
 #
-# site/ is plain HTML and CSS. The only build step
+# site/ is plain HTML and CSS with one script of its own (site/flow.js) and
+# no external resources. The only build step
 # copies the folder and adds the legal notice from the repository variables
 # IMPRINT_NAME, IMPRINT_ADDRESS, CONTACT_EMAIL and IMPRINT_URL
 # (scripts/build-site.py); the site in git holds no operator data.

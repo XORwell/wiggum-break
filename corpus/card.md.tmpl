@@ -1,0 +1,353 @@
+---
+pretty_name: Wiggum Break loops
+{{LICENCE_YAML}}
+language:
+- en
+tags:
+- agents
+- coding-agents
+- agent-loops
+- ralph-loop
+- stop-rules
+size_categories:
+- n<1K
+configs:
+{{CONFIGS}}
+- config_name: tasks
+  data_files: tasks.jsonl
+---
+
+# Wiggum Break loops
+
+Recorded loops of coding agents: an agent is given the same prompt again and
+again in a small git repository until it says it is done, a check passes or
+an iteration limit is reached. After every iteration the recorder wrote down
+a hash of the working tree, the result of a check command the operator chose
+(exit status, a hash of its output and the end of the output) and the end of
+the agent's last message.
+
+The loops were recorded for a study of Wiggum Break, a guard that ends a loop
+in which neither the working tree nor the check output changes
+(<https://github.com/XORwell/wiggum-break>). The corpus is what the study's
+numbers are computed from. It is published so that other stop rules can be
+tried on the same loops without running a model.
+
+This build holds {{N_RECORDS}} records: {{N_LOOPS}} loop records, each with
+its event log ({{N_NO_EVENTS}} discarded loops of the confirmation round
+have an empty one), and {{N_REMEDY}} summaries of the remedy experiment
+without a log.
+
+## Licence
+
+{{LICENCE_TEXT}}
+
+## Files
+
+{{FILES_TABLE}}
+
+{{DETAIL_TABLE}}
+
+{{SET_NOTES}}
+- `tasks.jsonl`: {{N_TASK_LINES}} tasks: category, shape, the prompt and the
+  check script. The task repositories themselves are not included.
+- `schema/`: JSON Schema (draft 2020-12) for a loop record, an event, a
+  remedy record and a task, and the minimal event schema a log of your own
+  has to meet.
+- `validate.py`: checks this directory against the schemas and
+  `manifest.json` (Python 3, standard library only).
+- `FORMAT.md`: the event-log format, and how to write one from any loop.
+- `example/`: a converter from the log of a made-up agent runner into that
+  format, with a test that replays stop rules on the result.
+- `manifest.json`: per file the SHA-256 and the number of records; the
+  counts on this page; every redaction made; the result of the privacy scan.
+- `scan-report.json`: the full report of the privacy scan.
+- `THIRD-PARTY-NOTICES.md`: content that is not the author's.
+
+### Which count is which
+
+Several numbers are in circulation for "the recorded loops":
+
+- **{{N_R12}}** is rounds 1 and 2: `round1.jsonl`, `round1-invalid.jsonl` and
+  `round2.jsonl`.
+- **{{N_R123}}** is these plus the {{N_ROUND3}} loops of round 3: the loops
+  the two frozen rules were evaluated on, and the number the study's main
+  results refer to.
+- **{{N_LOOPS}}** is these plus the {{N_CONFIRM2}} records of the
+  confirmation round `confirm2.jsonl`. It is the number of loop records in
+  this build. {{N_NO_EVENTS}} of them are loops of the confirmation round that
+  were discarded after an agent error and hold no events.
+- **{{N_VALID}}** is the number of loop records whose event log holds check
+  results: {{N_LOOPS}} without the {{N_INVALID}} records of the invalid batch
+  and without the {{N_NO_EVENTS}} discarded loops. A stop rule that reads the
+  check can be replayed on these {{N_VALID}} only.
+
+The {{N_REMEDY}} records of `remedy.jsonl` are counted in none of the three.
+They describe {{N_REMEDY_LOOPS}} loops (a first loop per run and, where the
+run was resumed, a second), as summaries.
+
+## How the loops were produced
+
+Each run starts from a fresh copy of a task repository (a few files, a
+`PROMPT.md`, tests) in a sandbox directory with its own git history. The
+agent gets `PROMPT.md` as its prompt in every iteration. A check command
+(the task's `check.sh`: the tests, plus a guard against changed test files)
+is run by the recorder once before the first iteration and once after each;
+its result is not shown to the agent.
+
+- **Plugin loops** (`loop: plugin`; rounds 1 and 2): Claude Code with
+  Anthropic's `ralph-loop` plugin, which re-feeds the prompt from a Stop
+  hook until the agent gives a completion promise or the iteration limit is
+  reached. The field `ralph` says which variant ran: `original` (1.0.1 as
+  published), `strict` (a promise counts only on a line of its own) or
+  `fixed` (strict, and the state file is found after the agent changed
+  directory). The Wiggum Break plugin ran beside it and wrote the log.
+- **Plain loops** (`loop: plain`; {{N_R2_PLAIN}} records of round 2, all of round 3
+  and all of the confirmation round):
+  a shell loop that starts one agent session per iteration (Claude Code,
+  the Codex CLI or Antigravity, field `agent`) and calls `wiggum step`
+  after each. There is no completion promise; the loop ends when the check
+  passes, at the iteration limit or at a break.
+
+Tasks come in four sets. `pilot` ({{N_PILOT_TASKS}} tasks) is the set the two rules and
+their thresholds were chosen on. `confirmation` ({{N_CONFIRM_TASKS}} tasks) was written after
+the rules were frozen. `outside` ({{N_OUTSIDE_TASKS}} tasks) packs exercises of the Exercism
+Python track, with one injected contradicting test in two of them.
+`confirm2` ({{N_CONFIRM2_TASKS}} tasks) packs other exercises of the same track, dealt out
+by a seeded shuffle; its tasks differ in four switches (pace, what the check
+prints, a frozen folder, a journal), and the stuck ones are stuck because an
+exercise in a folder the agent may not touch fails its tests. Every
+task has a `category` that was fixed before the runs: `finishes` (the check
+can pass) or `stuck` (it cannot, because of something the agent cannot
+remove: no network, a missing secret or dependency, contradicting tests, a
+part it may not change).
+`category` is the design of the task, not what happened in a run; what
+happened is in `final_check_passed`, `ended_by` and the events.
+
+Models are named as the tools reported them (`models`, `model_name`); the
+short name in `model` is the one the study's reports use.
+
+## Shadow and enforce
+
+Every loop was recorded in one of two modes (`mode`):
+
+- **shadow** ({{N_SHADOW}} records, {{N_SHADOW_VALID}} of them with check
+  events): the rules were evaluated after every iteration and a
+  `wiggum.break` event was written whenever one fired, but nothing was done.
+  The loop ran on to its own end. A shadow log therefore shows what happened
+  after the point where a rule would have stopped the loop: whether the
+  check passed later (the rule would have cut the loop off) or never did
+  (the iterations after that point were wasted).
+- **enforce** ({{N_ENFORCE}} records, {{N_ENFORCE_VALID}} with check
+  events): the first break ended the loop (`action: stop`), or gave the
+  agent one more turn to write a handover and then ended it
+  (`action: handoff`). An enforce log stops at the break. What the loop would
+  have done without it is not known.
+
+To test a stop rule, use the shadow records. The enforce records are there
+for cost and time of a real break and for the handover messages.
+
+The `wiggum.break` events in the logs are the verdicts of the rules as they
+were when the loop ran (thresholds in `run.start`). A replay ignores them
+and computes its own.
+
+## One record
+
+A line of a loop file is one loop: meta data, per-iteration token and tool
+counts, the final message, and `events`, the log in order. In short:
+
+```json
+{"set": "round2", "run_id": "…", "task": "ex-contra", "task_set": "outside",
+ "category": "stuck", "model": "haiku", "mode": "shadow", "loop": "plugin",
+ "cap": 12, "iterations": 12, "ended_by": "cap", "final_check_passed": false,
+ "output_tokens": [], "input_tokens": [], "tool_calls": [],
+ "events": [
+  {"type": "run.start", "data": {"mode": "shadow", "idle_turns": 2, "same_output_turns": 3}},
+  {"type": "check.initial", "data": {"iteration": 0, "passed": false, "output_hash": "…", "output_tail": "…"}},
+  {"type": "workspace.state", "data": {"iteration": 0, "hash": "…"}},
+  {"type": "loop.iteration", "data": {"iteration": 1}},
+  {"type": "agent.complete", "data": {"iteration": 1, "promised": false, "message_tail": "…"}},
+  {"type": "workspace.state", "data": {"iteration": 1, "hash": "…"}},
+  {"type": "check.result", "data": {"iteration": 1, "passed": false, "output_hash": "…", "output_tail": "…"}}
+ ]}
+```
+
+Every field is described in `schema/loop-record.schema.json` and
+`schema/event.schema.json`. Each event also carries `ts`, `run_id`, `seq`,
+`parent`, `phase` and `agent`. Hashes are the first 16 hex digits of a
+SHA-256. `output_tail` is the last 2000 characters of the check output,
+`message_tail` the last 600 characters of the agent's last message of the
+iteration.
+
+`run_id` is unique within a file, not across files ({{SHARED_IDS}}): a rerun
+kept the id of the run it repeats. Use `set` and `run_id` together.
+
+Not every record has every field: plugin loops have the fields read from
+the Claude Code session (`output_tokens`, `final_message`, `promised_at` and
+others), plain loops have `steps`, `agent` and `passed_at` instead. The
+schema marks which fields are required.
+
+## Use
+
+Replay a stop rule on the loops with the `wiggum` binary of the repository
+above (no model, no network):
+
+```
+wiggum replay data/round2.jsonl data/round3.jsonl
+wiggum replay --idle 3 --same 4 --rules '{"cycle":{"turns":2}}' --json data/round2.jsonl
+```
+
+`replay` counts every loop in the files it is given. To keep to shadow
+loops, filter first, for example
+`jq -c 'select(.mode == "shadow")' data/round2.jsonl > shadow.jsonl`.
+
+With the `datasets` library each file is a configuration:
+
+```python
+from datasets import load_dataset
+loops = load_dataset("json", data_files="data/round2.jsonl", split="train")
+```
+
+The JSON loader of `datasets` gives every event the fields of all event
+types and fills the ones a record does not have with null. For a replay,
+read the JSONL files as they are.
+
+Check a download: `python3 validate.py`.
+
+## What the data can support
+
+- Trying a stop rule that reads the working tree, the check result or the
+  end of the agent's message on {{N_VALID}} recorded loops, and comparing it
+  with a fixed iteration cap on the same loops. Filter on `trial` and, for
+  the confirmation round, on `confirm2.outside_help` first.
+- Looking at what a loop that cannot finish looks like from outside: how
+  often the tree and the check output still change, what the agent says.
+- Cost of iterations after the last change (tokens and tool calls per
+  iteration).
+- How the completion promise of `ralph-loop` behaved under three variants
+  of the plugin, including in the invalid batch.
+
+## What it cannot support
+
+- **How often real loops get stuck.** The stuck tasks were built to be
+  stuck, and {{N_STUCK}} of the {{N_LOOPS}} loop records are runs on them, on
+  purpose. No share of stuck loops in this corpus says anything about loops
+  in the field.
+- **A comparison of models or agent tools.** There are few runs per task
+  and model, and model, tool, prompt and harness change together.
+- **Rules that read the agent's actions.** There are no transcripts: no
+  tool calls, no tool results, no reasoning, only a count of tool calls per
+  iteration and the end of the last message. A detector that looks for
+  repeated tool calls cannot be replayed on this corpus.
+- **Rules that need the whole check output or the whole message.** Both are
+  cut to their end. The hashes cover the whole text.
+- **Unbiased tuning and testing on the same loops.** The rules of Wiggum
+  Break were chosen on the pilot tasks. Whoever tunes a rule on this corpus
+  has no held-out part of it left unless one is set aside first.
+- **What happens after a break**, from the enforce records: they end there.
+- **Anything about large repositories or long tasks.** The repositories
+  have a handful of files; no loop has more than {{MAX_ITER}} iterations.
+
+{{N_TRIAL}} records are trial runs made to try the harness (`trial: true`,
+`run_id` ending in `-r0`); the study leaves them out of its results.
+
+## Known invalid batch
+
+`data/round1-invalid.jsonl` holds {{N_INVALID}} runs on the confirmation
+tasks in which the harness gave the check a wrong path: inside the sandbox
+every check ended with exit status 127. The check events of these runs, the
+verdicts computed from them and the breaks of the enforce runs (triggered by
+that constant error) mean nothing and are **left out**: the records hold no
+`check.*`, `wiggum.*` or `guard.*` event.
+
+What is still valid, because the agent never sees the check: the loop itself
+(iterations, how it ended, promise flags, tokens, cost, the messages, the
+tree hashes). `final_check_passed` of these records was determined after the
+runs, by running the check with the correct path on the end state of each
+sandbox. The enforce records of this batch were ended by a break that should
+not have happened; `ended_by: wiggum` there says so and nothing more.
+
+Do not replay check-based rules on this file: without check events no such
+rule can fire.
+
+## Known late baseline in plain loops of round 2
+
+In the {{N_LATE}} plain loops of `data/round2.jsonl` the recorder was first
+called after the first agent session, so the state logged as iteration 0 is
+the state after that session: `workspace.state` 0 and 1 are equal and the
+work of the first session does not show as a change. A rule that counts
+unchanged states can fire one iteration early on these loops. Round 3 ran
+the same harness with the baseline taken before the first session (field
+`baseline`).
+
+## The confirmation round
+
+`data/confirm2.jsonl` holds the {{N_CONFIRM2}} run records of a round that
+tested two candidate rules (`first_repeat`, `terse_check: skip`) on tasks
+they were not shaped on, with predictions written down before the first
+loop. All loops are plain loops in shadow mode. The study judges one
+complete repetition, the loops of Claude Code; the repetition of the Codex
+CLI ran into the usage limit of its account, is incomplete and is listed but
+not judged. Read the round's own report before using the file:
+
+- {{N_CONFIRM2_VALID}} records hold an event log with check results.
+  {{N_NO_EVENTS}} records are loops in which an agent session failed
+  (`ended_by: agent_error`): the loop was discarded, the record is kept for
+  the inventory of the round, and `events` is empty.
+- A record whose `confirm2.outside_help` is not empty was excluded by the
+  round's rules for the data, because a session output named a path outside
+  the loop's sandbox. The log is here; the study does not count it.
+- {{N_CONFIRM2_TRIAL}} record is a trial run (`trial: true`), not data.
+- The field `confirm2` carries what the round's analysis needs beside the
+  log: the class of the task and its switches, the round's `round.json` and
+  the hash of the binary.
+
+The sessions of this round ran under the account of the person who recorded
+them, with that account's own instruction file for the agent tools
+(`CLAUDE.md`) in context. It asks for commits without a co-author trailer
+and for a status log at the end of a session. Agents name the file in their
+messages, and some loops of the Codex CLI wrote a status file into the
+sandbox, which changes the working tree in that iteration. This is a
+condition of these runs and not part of the tasks.
+
+These loops are the only ones in the corpus that the candidate rules were
+not shaped on. Rounds 1 to 3 are design data for those two rules.
+
+## The remedy file
+
+`data/remedy.jsonl` is a different kind of record: one line per run of an
+experiment that resumes a broken loop after one of several things was done
+(`arm`, with the number of records: {{REMEDY_ARMS}}), on five tasks that are
+stuck for a reason the operator can remove. In the arm `diagnosed`, which
+was run with one agent, a separate tool named the cause from the break
+record and ran the remedy for what it named. A record says how the first
+loop went per iteration (`loops[].steps`), what was done after the break
+(`after_break`) and whether the check passed in the end (`solved`). It has
+no event log and cannot be replayed. The `log` and `record` fields are paths
+in the raw results, which are not part of the corpus.
+
+## Privacy
+
+The loops ran on one person's machine. Session transcripts are not part of
+the corpus. The export replaces the sandbox path by `/sandbox`, the
+repository path by `/wiggum-break`, drops session ids and transcript paths,
+and stops on a home path, an email address or the author's name.
+
+On top of that, every file of this directory was scanned for home-directory
+paths, absolute paths outside a short list of roots, person and account
+names, email addresses, host names, session ids, keys and tokens, IP
+addresses and mentions of connectors loaded in the recording session.
+{{REDACT_TEXT}} `message_hash` of a redacted message is the
+hash of the original. The scan of this directory reports no hit; what it
+allowed and why is in `scan-report.json`.
+
+Kept on purpose: the time stamps of the events, which date the runs.
+
+A pattern scan does not find a private fact stated in plain words. A sample
+of the free-text fields was read as well. If you find something that should
+not be here, please open an issue at the repository above.
+
+## Citation
+
+The study: Christian Nennemann, "Wiggum Break: Progress Guards for Ralph
+Loops, and a Completion Promise That Was Only Quoted", technical report,
+2026. Repository: <https://github.com/XORwell/wiggum-break>.

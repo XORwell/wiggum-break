@@ -1,0 +1,2 @@
+--index-url https://pypi.internal.example/simple
+acme-sdk==4.2.1

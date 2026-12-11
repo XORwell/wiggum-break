@@ -1,0 +1,24 @@
+patchbot 0.3 goal="make the unit tests pass" check="pytest -q"
+== attempt 0
+tree 0aa41f7
+check exit 1
+> FAILED tests/test_dates.py::test_leap_year - AssertionError: 28 != 29
+> FAILED tests/test_dates.py::test_week_start - AssertionError: 'Sun' != 'Mon'
+> 2 failed, 9 passed in 0.20s
+== attempt 1
+say Fixed the leap year rule for century years.
+tree 5be2c90
+check exit 1
+> FAILED tests/test_dates.py::test_week_start - AssertionError: 'Sun' != 'Mon'
+> 1 failed, 10 passed in 0.21s
+== attempt 2
+say Tried a locale lookup for the first weekday; the test still sees Sunday.
+tree 91d7e33
+check exit 1
+> FAILED tests/test_dates.py::test_week_start - AssertionError: 'Sun' != 'Mon'
+> 1 failed, 10 passed in 0.19s
+== attempt 3
+say The week start is now read from the config instead of the locale.
+tree c40b8a6
+check exit 0
+> 11 passed in 0.22s

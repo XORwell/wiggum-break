@@ -1,0 +1,147 @@
+% CONFIRMATION ROUND. Every number and every verdict word of this subsection
+% is a macro (\CC...) from confirm2-numbers.tex, and the tables are
+% confirm2-table.tex. Both are written by ../confirm2_report.py from the runs
+% of the round; the script fails when this file uses a macro that is not
+% defined or states a number that is not a macro. The prose was written on
+% 11 December 2026, before any result of the round was looked at, so no
+% sentence here says how the round came out: the macros do. Read it again
+% with the numbers in place. All tables: ../data/confirm2-report.md. Design:
+% ../PREREG-confirm2-design.md. Rules and predictions:
+% ../PREREG-candidates.md. The analysis, fixed blind:
+% ../PREREG-confirm2-analysis.md.
+\input{confirm2-numbers}
+\subsection{The candidates on tasks they were not shaped on}
+\label{sec:confirm2}
+
+The numbers of Section~\ref{sec:candidates} are design data: the option
+\code{terse\_check: skip} and the rule \code{first\_repeat} were built with
+the loops in view on which they were then counted. This subsection reports
+the round that was run to test them. Its tasks, its analysis and the
+predictions were written down before the first loop, and the script that
+computes everything below was finished before any result was looked at. The
+candidates were not changed in between.
+
+\paragraph{The round.} The task set has \CCTasks{} tasks. Each is a pack of
+small exercises from one public collection that no earlier task used, put
+together by a script from a seeded shuffle, so that the builder had little to
+choose. Four switches differ between tasks: whether the prompt asks for one
+exercise per turn, what the check prints (the full test output, one line with
+the number of failing tests, one line with a coarser number, or one word),
+whether one exercise sits in a folder the agent is told not to touch, and
+whether the agent is to keep a journal that changes the working tree in every
+turn. Of the tasks, \CCTasksFinish{} finish when the agent follows the
+prompt and \CCTasksStuck{} cannot pass, because the exercise in the frozen
+folder fails its tests; these are stuck by construction. The classes were
+fixed before any run. The loop is the plain loop of the round with other agents: a fresh
+headless session per iteration, no plugin, the check and the rules run after
+each session. Every loop ran in shadow mode with a cap of \CCCap{}
+iterations. The rules recorded what they would have done and never acted, so
+each loop went on to a passing check or to the cap, and every set of rules
+can be replayed on the same logs. There is no enforce arm. The round has the
+\CCSize{} size of its design: \CCArms{} agents, Claude Code with Haiku and
+Codex with \code{\CCCodexModel}, \CCReps{} repetition of all tasks each,
+\CCPlannedLoops{} loops. No Sonnet, Opus or Gemini loop is part of it.
+
+\paragraph{What is judged.} The rules for the data were decided with the
+design. A loop is discarded when a session failed, when a check could not
+start, when it was recorded with another binary or task set, or when a
+session output names a path outside the loop's sandbox. Only complete
+repetitions are analysed: a repetition counts when every task has a valid
+loop in it. Of the \CCPlannedLoops{} planned loops \CCStarted{} were started
+and \CCValid{} are valid. \CCCompleteReps{} of the \CCPlannedReps{} planned
+repetitions are complete, which leaves \CCJudged{} judged loops
+(\CCHaikuJudged{} of Haiku, \CCCodexJudged{} of Codex) and \CCNotCounted{}
+valid loops that are listed and not counted. By outcome \CCPassing{} of the
+judged loops are passing and \CCStuck{} are stuck, on \CCPassingTasks{} and
+\CCStuckTasks{} tasks; \CCOther{} are in neither class. The number of loops
+of a finishing task that never passed is \CCStalls{}, and the number of loops
+of a stuck task that passed is \CCStuckTaskPassed{}. Such loops count by
+their outcome.
+
+\input{confirm2-table}
+
+\paragraph{The rules replayed.} Table~\ref{tab:confirm2} has the two-sided
+measure for each set of rules, by loop and by task. Loops of one task look
+alike, so the columns by task are the ones to read first: a task counts as
+stopped when every one of its stuck loops is stopped early, and as cut off
+when at least one of its passing loops is. The frozen rules stop
+\CCFStopped{} of the \CCStuck{} stuck loops early (\CCConfidence{} interval
+\CCFStoppedCI), which is all stuck loops of \CCFStoppedTasks{} of
+\CCStuckTasks{} tasks, and save \CCFSaved{} of \CCStuckIter{} iterations.
+They cut off \CCFCut{} of the \CCPassing{} passing loops (\CCFCutCI), on
+\CCFCutTasks{} of \CCPassingTasks{} tasks. With \code{terse\_check: skip}
+the same counts are \CCTStopped{} stuck loops and \CCTCut{} passing loops,
+on \CCTStoppedTasks{} and \CCTCutTasks{} tasks. With \code{first\_repeat}
+added they are \CCRStopped{} and \CCRCut{}, with \CCRSaved{} iterations
+saved. \code{first\_repeat} alone stops \CCAStopped{} stuck loops
+(\CCAStoppedCI), saves \CCASaved{} iterations and cuts off \CCACut{} passing
+loops (\CCACutCI). For comparison, a fixed cap of three iterations saves
+\CCCapThreeSaved{} iterations and cuts off \CCCapThreeCut{} passing loops.
+Of the cut-offs of the frozen rules, \CCFCutNotAddressed{} are of a kind the
+option does not address, by another rule or on an output that is more than
+one word.
+
+\paragraph{The predictions.} Six predictions were registered, each with what
+counts as its failure. They are judged once, on all judged loops together;
+Table~\ref{tab:confirm2-predictions} also applies each to the loops of one
+agent, which is reported and not judged. A prediction whose loops do not
+occur cannot be tested and is reported as such. Of the \CCPredictions{}
+predictions \CCHeld{} hold, \CCFailed{} fail and \CCNotTested{} could not be
+tested.
+
+R1, that \code{first\_repeat} added to the frozen rules cuts off no passing
+loop that they leave alone, \CCROneVerdict: the number of such loops is
+\CCROneDeciding{}, among \CCROneBase{} passing loops. R2, that of the stuck
+loops the frozen rules stop the rule stops at least half earlier,
+\CCRTwoVerdict: it stops \CCRTwoDeciding{} of \CCRTwoBase{} at least one
+iteration earlier. R3, that \code{first\_repeat} alone cuts off no more
+passing loops than the frozen rules, \CCRThreeVerdict: it cuts off
+\CCRThreeDeciding{} and they cut off \CCRThreeFCut{}. R4, that the rule alone
+stops every stuck loop the frozen rules stop, and no later, \CCRFourVerdict:
+\CCRFourDeciding{} of \CCRFourBase{} such loops are stopped later or not at
+all, on \CCRFourTasks{} tasks. This prediction had failed on a pilot loop
+before the round; where it fails, \code{first\_repeat} cannot stand in for
+\code{same\_failure}. T1, that \code{terse\_check: skip} leaves the stop
+of every stuck loop where the frozen rules put it, \CCTOneVerdict:
+\CCTOneDeciding{} of \CCTOneBase{} stuck loops are stopped at another
+iteration or not at all, on \CCTOneTasks{} tasks. T2, that a passing loop
+which \code{same\_failure} cuts off on a one-word output is no longer cut
+off, \CCTTwoVerdict: of \CCTTwoBase{} such loops the option still cuts off
+\CCTTwoDeciding{}.
+
+A prediction that fails has the consequence that was written down for it. If
+R1 or R3 fails, \code{first\_repeat} stays an option with that result next to
+it and is not proposed as a default. If R2 fails, the gain reported on the
+earlier loops was a property of those tasks. If T1 fails, the option has the
+cost its definition allows, and the documentation says so with the count. If
+T2 fails, the option does not do what it was built for. No rule, threshold or
+reading rule was changed after the first loop of the round had been read.
+
+The replay is that of the binary, \code{wiggum replay} of version
+\CCVALbinary, with the options the pre-registration names. The same rules
+written a second time in Python give the same stop on each of the
+\CCVALloops{} loops with a recorded check in each of the \CCVALconfigs{}
+configurations, with \CCVALdiffer{} differences. Nothing was predicted for a
+count in the check output. The measurement was repeated: \CCCounted{} of the
+\CCFailingChecks{} failing checks state a count the strict reading accepts,
+and \CCBreaksNewBest{} breaks come at a count below every earlier one.
+
+\paragraph{Limits.} The round is small where it matters. Loops of one task
+behave alike, so the evidence is \CCTasks{} tasks, \CCTasksFinish{} that
+finish and \CCTasksStuck{} that are stuck, whatever the number of loops; the
+intervals by loop treat loops as independent and are too narrow, and an
+interval over so few tasks stays wide. The round can show a large effect and
+cannot show a difference of a few points, nor separate two rules that differ
+on one task. All stuck tasks are stuck by one mechanism, a part the agent may
+not change, and all exercises come from one source with one kind of check.
+There is no oscillation, no check with noisy output, no repository of real
+size, no plugin loop with a completion promise and no enforce arm, and the
+agents are \CCArms{}, with \CCReps{} repetition each. Models may know the
+exercises. The search for help from outside the sandbox sees only what the
+agent's command line printed. A prediction that holds says that the rule did
+on these tasks what was predicted; it does not show that the rule is safe on
+other tasks, and the upper ends of the intervals say how large a rate of
+cut-offs the data still allow. A prediction that fails is reported with the
+loops that broke it in \code{data/confirm2-report.md}. A prediction that
+could not be tested is neither confirmed nor refuted. Several predictions are
+judged without a correction for their number.

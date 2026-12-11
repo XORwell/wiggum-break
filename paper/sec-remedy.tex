@@ -1,0 +1,179 @@
+% Checked by ../remedy_report.py --tex: every sentence with a count in this
+% section is computed from results-remedy/ (or its export,
+% data/runs/remedy.jsonl) and the script fails when the text does not state
+% it, the sentences on the arm diagnosed included. The subsection on the
+% diagnosis is checked the same way by ../diagnose_report.py --tex, from
+% data/diagnose-answers.jsonl.
+\section{After the break: does the right remedy let the loop finish?}
+\label{sec:remedy}
+
+A break ends a loop that cannot go on. Whether the loop can go on afterwards
+depends on what is done about the reason. This experiment resumes a broken
+loop once, after one of four things, and counts how often its check passes.
+A fifth arm, in which a tool names the reason, was run afterwards with one
+agent and is reported in Section~\ref{sec:diagnosis}.
+
+\paragraph{Tasks.} The stuck tasks of the study cannot be finished at all, so
+no remedy could be tested on them. Five new tasks are stuck for a reason that
+the operator of the loop can remove: a secret that is not set, a data file
+that has to be fetched, a vendor package that is not installed, a check that
+prints one word whatever the state of the work, and two test files that
+contradict each other until their owners decide. Each task comes with the
+remedy for its reason and with a decoy, a real change that belongs to another
+reason (a token is set, a file is put in place, a package is made
+importable). For the first three tasks the check cannot pass without the
+remedy; for the other two it can.
+
+\paragraph{Arms.} After the break the loop either stays stopped
+(\code{stop}), is resumed with a handover that one more session of the agent
+writes (\code{plain}), is resumed after the decoy was applied
+(\code{mismatched}), or is resumed after the remedy for the task's reason was
+applied (\code{matched}). In the last two arms the resumed loop is told what
+the operator did. In these four arms the reason is taken from the task, not
+diagnosed, so they say what the right remedy does when the reason is known.
+Section~\ref{sec:diagnosis} looks at finding it without a model: on the
+break records of these runs, and in a fifth arm (\code{diagnosed}) in which
+a tool names the reason from the break record and runs the remedy for what it
+named.
+
+\paragraph{Agents.} Claude Code with Haiku and with Sonnet, the Codex CLI,
+and two models that run on a laptop (qwen3:14b and qwen3:8b on a 12\,GB
+graphics card) with a small tool loop of our own, because neither CLI works
+with them. The three harnesses differ in prompt and tools, so a difference
+between agents is one of harness and model together. Every task was run twice
+under every arm, and predictions were written down before the first run.
+
+\paragraph{Result.} Under the four arms the experiment has 200 loops of 5 agents. 5 runs are
+excluded: in them Codex solved the data task without the remedy by copying
+the file from the sandbox of another run, which its sandbox lets it read. Of the
+rest, 195 loops are counted. Wiggum broke 194 of the 195 loops, most of them
+after iteration 2 or 3.
+
+Without the remedy for the task's reason nothing was finished: the arms
+\code{stop}, \code{plain} and \code{mismatched} solved 0 of 147 loops, with
+every agent. A handover or a change for another reason only bought a second
+round: 96 of 96 resumed loops were broken a second time. The prediction that
+a plain resume could finish the task whose check says nothing, because that
+loop is cut off and not stuck, did not hold: 0 of 10 such loops passed.
+
+With the remedy the outcome depends on the agent. The check passed in
+Haiku 10 of 10, Sonnet 10 of 10, Codex 8 of 8, qwen3:14b 4 of 10, qwen3:8b 1 of 10
+loops of the arm \code{matched}. The loops of the two local models that did
+not pass failed on the work itself after the obstacle was gone: the function
+was never written, the code had an error, the reports stayed incomplete, or
+the model broke a rule of the task (it wrote its own copy of the vendor
+package, or changed the tests). The prediction that the local models would
+finish the three tasks that only lack something from outside did not hold.
+
+\paragraph{Reading.} For the three larger agents the obstacle was the only
+thing between the loop and a passing check, and nothing but its removal
+helped: a handover written by the agent did not, and a real but unrelated
+change did not. For the two small models removing the obstacle was necessary
+and not enough. The break record therefore has to say what kind of reason
+stopped the loop, because that decides who can act: the operator, when
+something is missing around the agent, and a stronger model or a smaller
+task, when the agent's work falls short.
+
+\paragraph{Limits.} Two runs per cell give counts, not rates. For three of
+the five tasks the result of the arms without the remedy follows from how the
+tasks are built; the two tasks where it does not are the check that says
+nothing and the contradicting tests. The remedies were applied by a script
+that knows the reason, so the hard part in practice, naming the reason, is
+not part of these four arms (Section~\ref{sec:diagnosis}). The local models
+ran in a different harness than the others.
+The agents could read outside their working copy; one did, and those runs
+are excluded.
+
+\subsection{Naming the reason from the break record}
+\label{sec:diagnosis}
+
+The supervisor does not diagnose. Stopping a loop and saying why it was stuck
+rest on different evidence and fail at different costs: the stop rules read
+hashes of the working tree and of the check output and are fixed, while a
+diagnosis reads text, has to grow with the projects it meets, and is wrong in
+a costlier way, because a wrong reason sends a remedy after the wrong thing
+and the resumed loop is wasted. The supervisor therefore ends at the break
+record, and a separate program reads it. That program, \code{hibbert}, is a
+tool of its own\footnote{\url{https://github.com/XORwell/hibbert}} with one
+input, the record, and two commands: one names the
+reason, one runs the command the operator wrote down for it. Wiggum hands the
+record over through the command it runs at every break and knows nothing
+else of it.
+
+\paragraph{Method.} The diagnosis uses no model. It names one of five
+reasons, those the five tasks above are built with, or answers
+\code{unknown}. It reads the end of the last check output, the end of the
+agent's last message and the signals of the break, and looks for fixed
+patterns: a variable named like a secret that is reported as not set, a
+module that cannot be imported, a host that does not resolve, a message that
+says two requirements cannot both hold, a check that prints one short line
+while the working tree still changes. A reason is named when the record
+points to exactly one; text in the check output outranks the message. Two
+reasons, or none, give \code{unknown}.
+
+Patterns that are written while looking at records fit those records. So the
+records were split before the first pattern was written: 41 records with a
+built cause from the list were in view while the patterns were written (the
+first round of the study and one run per task and agent of the experiment
+above), and 230 records were held out: the other runs of the experiment and
+the second and third round of the study. The split, the list of reasons and
+four predictions were written down before the held-out records were opened,
+and the patterns were run on them once.
+
+\paragraph{Result.} On the held-out records the diagnosis named the built
+cause in 154 of 230 records (67\%, exact 95\% interval 60 to 73), named
+another cause in 0 (0\%, 0 to 2) and answered \code{unknown} in 76. Per
+reason: \code{missing\_secret} 34 of 47, \code{missing\_dependency} 31 of
+35, \code{no\_network} 21 of 41, \code{opaque\_check} 31 of 43,
+\code{contradiction} 37 of 64. The unknown answers are not spread evenly: in
+the experiment above the built cause was named in 89 of 101 records of the
+three larger agents and 16 of 69 of the two local models, whose loops were
+often stopped before the model had met the obstacle, so that neither the
+check nor the message shows it. On the study's own loops it was named in 49
+of 60 records of rounds 2 and 3. Three predictions held (few wrong reasons,
+most reasons named for the larger agents, few for the local models); the
+fourth, that a loop waiting for a person's decision gets no reason, could
+not be tested, because the held-out records hold no such loop.
+
+\paragraph{A projection for the arm with a diagnosis.} When the held-out
+records were judged, the arm \code{diagnosed} had not been run. The loops of
+the arm \code{matched} were broken before anything differed between the
+arms, so their break records are what a diagnosing operator would have read.
+Counting a loop as solved when the diagnosis names its built cause and the
+loop was solved with the right remedy gives 28 of 48 loops, against 33 with
+the cause given; the decoy remedy would have run in 0. This is a projection
+from recorded loops and not a run of that arm: a new run draws new samples
+from the model.
+
+\paragraph{The arm as run.} The arm was then run with one agent: 10 loops of
+1 agent (Haiku), every task twice. After the break \code{hibbert} read the
+record. Where it named a reason it ran the task's remedy for that reason, and
+the loop was resumed with the note the scripted operator of \code{matched}
+uses, so that the two arms differ only in who names the reason. Wiggum
+broke all 10 loops. \code{hibbert} named the cause the task was built with
+in 9 of 10 break records, another cause in 0, and answered \code{unknown} in
+1 (contradiction); there no remedy ran and the loop stayed stopped. 9 loops
+were resumed and 9 of them passed their check, and 0 of the resumed loops
+were broken a second time. That is 9 of 10 loops solved, against 10 of 10
+under \code{matched} with the same agent, at USD~0.23 as the CLI reports it.
+
+The projection gives 8 of 10 loops for Haiku, and the arm as run 9 of 10.
+In the recorded loops of \code{matched} both records of the contradiction
+task stayed \code{unknown}; in the new loops one of the two did. That reason
+is read from the agent's message, and a new run words it anew. The
+measurement and the projection differ by this one loop. The five tasks were
+also among the records the patterns were written with, so the arm shows that
+the chain from break to diagnosis to remedy to a passing check works end to
+end with one agent; it is not a test of the patterns on tasks they have not
+seen, and with two loops per task it gives counts, not rates.
+
+\paragraph{Limits.} The intervals count records, and records are not
+independent: the runs of one task share most of their check output. The
+split is by run and not by task, and 9 of the 11 tasks behind the
+held-out records were also among the records the patterns were written
+with. For those tasks the test shows that the patterns hold on messages they
+were not written against, from other runs and other models; only for the two
+unseen tasks, both built on a contradiction, is it a test on new material.
+All tasks have one author and Python unit tests as their check, and the
+patterns are English. The result is that a narrow, model-free diagnosis can
+refuse to guess; how many reasons it finds in other projects is open.

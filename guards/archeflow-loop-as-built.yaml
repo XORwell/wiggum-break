@@ -1,0 +1,45 @@
+# ArcheFlow's default loop guards as they were while the study ran
+# (archeflow-next b92ccf3, crates/archeflow-core/spec/guards-loop.yaml), kept
+# here so that `analyze.py` gives the same "as built" rows whatever ArcheFlow
+# ships later. On 2026-12-03 ArcheFlow replaced `loop:no_change` by
+# `loop:no_progress` (tree and check output) and hashes check output with
+# durations removed, because of what these rows showed.
+#
+# Default guards of `archeflow loop`: stop a coding-agent loop that no longer
+# makes progress. Evaluated after every event the loop records.
+
+kind: guards
+version: 1
+id: archeflow:guards/loop
+params:
+  max_iterations: 10
+  max_same_output: 3
+  max_unchanged: 2
+guards:
+  - id: loop:agent_failures
+    on: [agent.failed, agent.timeout]
+    when: agent_failures_streak >= 3
+    severity: hard
+    action: fix_tools
+    message: '{agent_failures_streak} agent runs in a row failed or timed out'
+
+  - id: loop:same_check_output
+    on: [check.result]
+    when: same_check_output_streak >= max_same_output
+    severity: hard
+    action: change_org
+    message: 'The check failed {same_check_output_streak} times in a row with identical output'
+
+  - id: loop:no_change
+    on: [workspace.state]
+    when: unchanged_workspace_streak >= max_unchanged
+    severity: hard
+    action: replace_agent
+    message: 'No change in the workspace for {unchanged_workspace_streak} iterations'
+
+  - id: loop:max_iterations
+    on: [check.result]
+    when: iterations >= max_iterations && check_fail_streak > 0
+    severity: soft
+    action: stop
+    message: '{iterations} iterations without a passing check (limit {max_iterations})'

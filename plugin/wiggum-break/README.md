@@ -16,6 +16,34 @@ It also warns when a completion promise and the check disagree, for example
 when the model only quotes the tag ("I'm not outputting
 `<promise>DONE</promise>`"), which `ralph-loop` 1.0.1 accepts as the promise.
 
+## What it has shown so far
+
+In real Claude Code sessions (Claude Haiku 5.5, 15 small tasks):
+
+- it exposed a bug in `ralph-loop`: a promise tag the model only quotes
+  while refusing ends the loop as "Detected `<promise>DONE</promise>`"; on
+  the unmodified plugin 10 of 21 runs that never passed their check ended
+  this way. Reported upstream with a one-line fix
+  ([claude-plugins-official#5605](https://github.com/anthropics/claude-plugins-official/pull/5605#issuecomment-7274293432));
+- on 8 new tasks with predictions written down in advance, it stopped all 11
+  stuck loops by iteration 3 and saved 66% of their iterations, cutting off
+  3 of 13 loops that would have passed (a fixed cap of 3 cuts off 7);
+- it stopped loops in which the agent kept asking for a human decision,
+  which nobody answers inside a Ralph loop.
+
+In a second round (Haiku, Sonnet and Opus 5.5, tasks built from Exercism
+exercises, 146 loops):
+
+- the rules stopped 17 of 19 stuck loops and cut off 3 of 33 passing ones,
+  all on a check whose output does not show progress; fixed caps of 2 to 4
+  cut off 18 to 21;
+- stuck tasks cost 15% to 37% less and took 23% to 46% less time with a
+  break, at caps of 8 and 12;
+- after a handover the last message named the cause of the stall in 9 of 9
+  runs, after a plain stop in 3 of 6;
+- not caught: a loop that flips between two states and commits each time
+  (seen with Sonnet), with or without the `cycle` pattern.
+
 ## Use
 
 ```
@@ -64,6 +92,8 @@ claude -p 'Reply with OK.' --output-format json --setting-sources project \
 Every loop is recorded in `.claude/wiggum/<loop id>.jsonl`, one event per
 line (iteration, workspace hash, check result, break). The format is that of
 the event store of ArcheFlow, a separate tool that Wiggum does not need.
+
+`archeflow guards check` can therefore replay a log as it is.
 
 ## When a loop breaks
 
@@ -121,6 +151,66 @@ missing). `handoff_instruction` replaces it, for example:
  "handoff_instruction": "Give the break record to a reviewer subagent, report its advice, then stop."}
 ```
 
+### Naming the cause with ArcheFlow
+
+The break record says that the loop stopped. ArcheFlow (`archeflow`, a
+separate tool) reads it and says why, who has to act and what helps:
+
+```json
+{"on_break": "archeflow break diagnose -",
+ "on_break_action": "handoff",
+ "handoff_instruction": "Read `on_break.output_tail` in the break record: it names the likely cause and who has to act. Check it against what you saw, write a short handover for that person, then stop."}
+```
+
+`on_break` runs before the handover turn, so the diagnosis is in the record
+when Claude reads it:
+
+```
+CAUSE missing_secret: A secret, key or token the task needs is not available where the loop runs. [toolset/fix_tools]
+  variable_in_check (check): RuntimeError: PAYMENT_WEBHOOK_SECRET is not set
+  variable_in_message (message): PAYMENT_WEBHOOK_SECRET is not set in this environment, so both tests error.
+who acts: a person
+The loop stopped: [...] Make the secret available where the loop runs, or run the check where it is set. Do not start the loop again before that; another turn will end the same way.
+```
+
+The command exits with 0 when it recognized a cause and with 1 when not (the
+record then says `NO KNOWN CAUSE`). `archeflow break diagnose <loop id>`
+reads a record again later, `--format json` gives it to a program, and
+`archeflow mcp` offers the same as the tool `break_diagnose`. The causes are
+hand-set patterns over the end of the check output and of the last message
+(`archeflow break causes`); a project adds its own in
+`.archeflow/break-causes/`. A diagnosis is a pointer for a person, not a
+measurement.
+
+### Naming the cause with another tool
+
+The break record says that the loop stopped and what it looked like. It does
+not say why: the plugin compares hashes and does not read the check output
+or the message for a cause. A tool that does is wired in through `on_break`.
+`hibbert` (a separate tool, not part of this plugin) reads the record from
+stdin and names a cause from a fixed list, or `unknown`, without a model:
+
+```json
+{"on_break": "hibbert diagnose -",
+ "on_break_action": "handoff",
+ "handoff_instruction": "Read `on_break.output_tail` in the break record: it names the likely cause. Check it against what you saw, write a short handover for the person who has to act, then stop."}
+```
+
+`on_break` runs before the handover turn, so the answer is in the record
+when Claude reads it:
+
+```
+CAUSE missing_secret (from the check): A secret, key or password the task needs is not available where the loop runs.
+  missing_secret [check] secret_var_unset: RuntimeError: PAYMENT_WEBHOOK_SECRET is not set
+what helps: Make the secret available to the loop and to the check, or run the check where it is set. Another turn without it ends the same way.
+```
+
+`on_break.exit` is 0 when a cause was named and 1 for `unknown`. The default
+handover instruction does not mention `on_break`, so set the instruction as
+above when the answer should reach the handover. The hooks do not act on the
+answer and do not resume a loop; a loop of your own with `wiggum step` can
+(`hibbert remedy`, then `wiggum step --start --resume`).
+
 The instruction can name anything Claude can do in that turn: a subagent, an
 MCP tool, a ticket. The handover turn is not part of the loop; when it ends,
 the session stops as usual. At most `handoff_max` handovers (default 1) are
@@ -139,6 +229,10 @@ loop as done ("Wiggum: the check passes after iteration 4, the loop is
 done"; event `wiggum.pass`, the log closes with `check_passed`). In mode
 `shadow` the pass is recorded and the loop goes on.
 
+In the recorded loops this was rare: of 86 loops whose check passed, 4 went
+on, for 11 iterations in all, 7 of them in one loop
+(`data/extensions.md` in the repository).
+
 ## Files the agent must not change
 
 A loop can make its check pass by editing the tests. `protect` names files
@@ -155,6 +249,10 @@ agent committed the change. Putting the files back ends the finding. If the
 loop had already ended by its promise in that turn, the change is recorded
 and named in a message. It needs a git work tree; ignored files are not
 covered.
+
+No agent in the study edited a test (0 of 263 loops with recorded check
+output; the tasks forbid it in their prompt), so the study shows that the
+rule works and does not show how often it is needed.
 
 ## A loop that leaves processes or files behind
 
@@ -212,6 +310,10 @@ that is not possible:
 With `"terse_check": "skip"`, `same_failure` does not count a failing output
 of one line without a number. `wiggum:no_progress` stays: when the working
 tree does not change either, the loop is still stopped.
+
+On the recorded loops of the study this removes 8 of 11 cut-offs and loses
+no stop (`data/maturity.md`; the loops are the data the option was designed
+on).
 
 ## Checking the setup before a loop
 
@@ -273,11 +375,21 @@ threshold, for example `{"cycle": {"turns": 2}, "no_count_gain": {"turns": 3}}`:
 | `asks_human` | the agent ended `turns` turns in a row with a question or a request for a decision |
 | `same_message` | the agent gave the same answer (numbers and hashes ignored) `turns` times in a row |
 | `output_cycle` (binary only) | the check output went back to an earlier one, with another in between, `turns` times in a row; the working tree is not looked at |
+| `first_repeat` (binary only) | the working tree and the check output are those of an earlier iteration of the loop, `turns` iterations in a row (`{"turns": 1}`: stop at the first repeat); the state before the first iteration does not count |
 
 They are experimental and off by default.
 
-`output_cycle` needs the `wiggum` binary; the bash hooks leave it
-out and say so. `wiggum replay` shows what a set of rules would have done on
+They are tuned on the pilot runs only and not tested on new tasks yet, with
+one exception: `output_cycle` was designed on rounds 1 and 2 and tested on
+round 3 with predictions written down before (`PREREG-output-cycle.md`,
+`data/extensions.md`). `first_repeat` was shaped on rounds 1 to 3 and then
+tested on 15 new tasks (`PREREG-candidates.md`, `data/confirm2-report.md`):
+alone it cut off no passing loop, but it was not earlier than the frozen
+rules as predicted, and it did not stop the stuck loops in which a file
+changes in every turn.
+
+`output_cycle` and `first_repeat` need the `wiggum` binary; the bash hooks
+leave them out and say so. `wiggum replay` shows what a set of rules would have done on
 your own loop logs before you switch it on. A
 malformed `rules` value is ignored as a whole, so the default rules keep
 working; the loop log records the rules in use (`run.start`).

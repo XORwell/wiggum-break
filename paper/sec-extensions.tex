@@ -1,0 +1,104 @@
+% Checked by ../extensions_report.py: every number in this section is computed
+% from data/runs/ and the script fails when the text does not state it. The
+% last two paragraphs (terse check output, doctor) are checked by
+% ../maturity_report.py in the same way.
+\section{Extensions after the study}
+\label{sec:extensions}
+
+The two rules of the study were frozen before round~1 and are still the
+default. After round~2 the tool gained two commands and four options. Each
+option is off unless a configuration names it, and none was used in a run of
+the study. This section reports what the recorded loops say about them, also
+where they say little.
+
+\paragraph{Trying a rule on recorded loops.}
+\code{wiggum replay} reads loop logs and prints what a set of rules would have
+done: which loops it would have stopped, how many iterations that saves, and
+which loops it would have cut off before their check passed, next to fixed
+caps. A user can run it on the logs of shadow mode before a rule is switched
+on. The numbers of this section come from it. To check the command, the rules
+were written a second time in Python from their definition in words. The two
+agree on every loop, for all 351 recorded loops, with the frozen rules and
+with the optional rule below.
+
+\paragraph{A check output that returns.}
+The frozen rules stop 41 of the 43 loops that never passed and ran to their cap
+among the 129 shadow loops of rounds 1 and 2. The two they miss are the
+oscillation of Section~\ref{sec:round2}: the agent flips a setting back and
+forth, the working tree changes in every iteration, and the check fails with
+two outputs in turn. The optional rule \code{output\_cycle} looks at the check
+output alone. It fires when the check has failed twice in a row with an output
+that the loop had seen before and had left in between. In these loops the
+condition holds in 2 loops, the two that the frozen rules miss. The rule
+stops 2 of them after iteration 4 and saves 8 iterations, and it
+cuts off no passing loop that the frozen rules leave alone. These loops were
+read while the rule was designed, so they show what it was built for and are
+not a test of it.
+
+The test is round~3. Two predictions were written down before any result of
+that round was read: with the rule switched on, no passing loop is cut off that
+the frozen rules leave alone (X1), and every stuck loop of the oscillation
+task is stopped by iteration 5 (X2). They are judged per agent on complete
+repetitions. On the 3 complete repetitions of Codex (39 loops) both hold:
+X1 holds for Codex and X2 holds for Codex. For Codex the frozen rules miss 1
+of the 3 stuck loops of the oscillation task. With the rule that loop is
+stopped after iteration 4, which raises the iterations saved in stuck loops
+from 84 to 88 of 144 iterations. On no other task is \code{output\_cycle} the
+rule that stops. The gain is one loop, and the rule costs nothing on the
+passing loops of this agent. Gemini has no complete repetition, because the
+quota of the account ran out, so the predictions are not judged for it.
+
+\paragraph{Ending the loop when the check passes.}
+With the option \code{stop\_on\_pass} the plugin ends the loop itself once the
+check passes. Without it the loop goes on until the agent gives its promise or
+the cap is reached. In the recorded loops this cost little. Of the
+86 plugin loops whose check passed, 4 went on after the first pass, for
+11 iterations in all, 7 of them in one loop that never gave its promise and ran
+to the cap. In the other 82 the agent gave its promise in the iteration in
+which the check passed. Among the loops that went on,
+in none of them did the check fail again. The option removes a rare waste
+with these agents; the data do not show a large one.
+
+\paragraph{Files the agent must not change.}
+A loop can make its check pass by editing the tests. With the option
+\code{protect} the plugin hashes the named files before the first iteration
+and after each one, and a change breaks the loop even when the check passes.
+The study does not show that agents do this. All 18 tasks with tests forbid
+changing them in the prompt, and the checks compare the tests with their
+original. Across the 263 loops with recorded check output, a check reported a
+changed test in none of them. The option is therefore tested for what it
+does, and its need is not shown by this study: the tasks named the rule, and
+the agents kept it.
+
+\paragraph{A check output that says nothing.}
+The rule \code{same\_failure} takes an unchanged failing output as a sign
+that nothing moves. That fails for a check that prints one word whatever the
+state of the work. Over rounds 1 to 3 the frozen rules
+cut off 11 of 127 passing loops, all on the task \code{opaque-check}, whose
+check prints a single word until everything is done. With the option
+\code{terse\_check: skip} a failing output of one line without a digit is not
+counted by \code{same\_failure}; \code{no\_progress} is unchanged, so a
+loop that also leaves the working tree alone is still stopped. On the
+recorded loops \code{terse\_check: skip} removes 8 of the 11 cut-offs; the
+other 3 are in logs that did not record the check output, so the option
+cannot be judged on them. The loops that never passed are stopped as before,
+67 of 136, with the same number of iterations saved. The cut-offs were
+known before the option was written. The numbers show that it does what it
+was built for; whether a one-line output without a digit marks an
+uninformative check on other tasks is not shown.
+
+\paragraph{Examining a project before a loop.}
+Both rules read the check output and the working tree, so there are checks on
+which they cannot fire: a check that prints nothing gives no output to
+compare, one whose output differs from run to run never repeats, and one that
+writes into the working tree makes every iteration look like progress. The
+command \code{wiggum doctor} runs the check twice without an iteration in
+between and reports these three cases, a one-line output without a digit,
+and settings that the hooks would ignore without a word (a key that is not
+known, a value that is not valid). The test suite shows the three cases with
+the rules themselves: a scripted loop that changes nothing runs six
+iterations without a break on each of them and is stopped after iteration 2
+on a check without the defect. On the outputs recorded in the study the
+test for a one-line output flags 1 of the 14 tasks that have a recorded
+failing output, the task of the cut-offs above. The doctor examines the
+check and the configuration of a project. It says nothing about the task.

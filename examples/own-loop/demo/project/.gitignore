@@ -1,0 +1,4 @@
+.env.loop
+.claude/
+.archeflow/events/
+__pycache__/

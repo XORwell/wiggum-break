@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <title>wiggum-break: end a Ralph loop that has stopped making progress</title>
 <meta name="description" content="A companion plugin and CLI for Ralph loops in Claude Code. After every iteration it runs your check and hashes the working tree, and ends the loop when neither moves.">
@@ -20,6 +20,7 @@
       <li><a href="#problem">The problem</a></li>
       <li><a href="#why">Why add it</a></li>
       <li><a href="#decision">How it decides</a></li>
+      <li><a href="#together">The tools</a></li>
       <li><a href="#install">Install and use</a></li>
       <li><a href="#measured">Measured</a></li>
       <li><a href="#limits">Limits</a></li>
@@ -240,6 +241,245 @@
   </div>
 </section>
 
+<section id="together" aria-labelledby="h-together">
+  <h2 id="h-together">How the tools work together</h2>
+  <div class="body">
+    <p class="big">Wiggum does one job: it ends a loop that makes no progress. Three other tools do the jobs around it. Each is a separate program, and none of them calls a model.</p>
+    <p>Below is one stuck loop with all four, step by step: what Wiggum sees, when it breaks, what Hibbert and your remedy do afterwards, what Burns books along the way, and what Frink does later with the recorded loops.</p>
+
+    <figure class="flow" id="flow">
+      <svg class="f-wide" viewBox="0 0 980 474" role="img" aria-labelledby="fw-t fw-d">
+        <title id="fw-t">One stuck loop, from the first iteration to the resume</title>
+        <desc id="fw-d">The agent works an iteration. Burns books its tokens and cost. The check runs and the working tree is hashed. Wiggum compares the result with earlier turns and either lets the loop go on or ends it and writes a break record. Hibbert reads the record and names a cause. The operator's remedy runs and the loop resumes. Wiggum logs every iteration; Frink replays such logs offline and reports stuck loops stopped early and passing loops cut off. The steps are listed as text below the diagram.</desc>
+        <defs>
+          <marker id="fa" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="f-head" d="M0 0 10 5 0 10z"/></marker>
+        </defs>
+
+        <rect class="f-group" x="22" y="56" width="206" height="256" rx="6"/>
+        <text class="f-glabel" x="24" y="46">The loop</text>
+        <rect class="f-group" x="282" y="56" width="216" height="256" rx="6"/>
+        <text class="f-glabel" x="284" y="46">Beside the loop</text>
+        <rect class="f-group" x="722" y="56" width="216" height="256" rx="6"/>
+        <text class="f-glabel" x="724" y="46">After the break</text>
+        <rect class="f-group" x="282" y="372" width="656" height="84" rx="6"/>
+        <text class="f-glabel" x="936" y="362" text-anchor="end">Offline, on recorded loops</text>
+
+        <path class="f-edge" data-m="e-resume" marker-end="url(#fa)" d="M920 257 H958 V18 H125 V80"/>
+        <text class="f-elabel" x="540" y="36" text-anchor="middle">resume</text>
+        <path class="f-edge" data-m="e-work" marker-end="url(#fa)" d="M125 152 V220"/>
+        <path class="f-edge" data-m="e-usage" marker-end="url(#fa)" d="M210 117 H298"/>
+        <text class="f-elabel" x="255" y="108" text-anchor="middle">usage</text>
+        <path class="f-edge" data-m="e-check" marker-end="url(#fa)" d="M210 266 H298"/>
+        <text class="f-elabel" x="255" y="284" text-anchor="middle">result</text>
+        <path class="f-edge" data-m="e-go" marker-end="url(#fa)" d="M300 234 C250 234 180 222 180 155"/>
+        <text class="f-elabel" x="236" y="200">go on</text>
+        <path class="f-edge" data-m="e-break" marker-end="url(#fa)" d="M480 252 H558"/>
+        <text class="f-elabel" x="519" y="243" text-anchor="middle">break</text>
+        <path class="f-edge" data-m="e-read" marker-end="url(#fa)" d="M670 252 C705 252 705 117 738 117"/>
+        <path class="f-edge" data-m="e-cause" marker-end="url(#fa)" d="M830 152 V220"/>
+        <text class="f-elabel" x="839" y="191">cause</text>
+        <path class="f-edge f-dash" data-m="e-log" marker-end="url(#fa)" d="M390 292 V382"/>
+        <text class="f-elabel" x="400" y="346">logs every iteration</text>
+        <path class="f-edge" data-m="e-replay" marker-end="url(#fa)" d="M450 414 H538"/>
+        <path class="f-edge" data-m="e-result" marker-end="url(#fa)" d="M700 414 H768"/>
+
+        <g class="f-node" data-m="agent">
+          <rect x="40" y="82" width="170" height="70" rx="5"/>
+          <text class="f-name" x="125" y="113" text-anchor="middle">Agent</text>
+          <text class="f-sub" x="125" y="135" text-anchor="middle">works one iteration</text>
+        </g>
+        <g class="f-node" data-m="check">
+          <rect x="40" y="222" width="170" height="70" rx="5"/>
+          <text class="f-name" x="125" y="253" text-anchor="middle">Check</text>
+          <text class="f-sub" x="125" y="275" text-anchor="middle">your command, tree hash</text>
+        </g>
+        <g class="f-node" data-m="burns">
+          <rect x="300" y="82" width="180" height="70" rx="5"/>
+          <text class="f-name" x="390" y="113" text-anchor="middle">Burns</text>
+          <text class="f-sub" x="390" y="135" text-anchor="middle">rounds, tokens, cost</text>
+        </g>
+        <g class="f-node f-wiggum" data-m="wiggum">
+          <rect x="300" y="212" width="180" height="80" rx="5"/>
+          <text class="f-name" x="390" y="248" text-anchor="middle">Wiggum</text>
+          <text class="f-sub" x="390" y="271" text-anchor="middle">two rules, no model</text>
+        </g>
+        <g class="f-node" data-m="record">
+          <rect x="560" y="217" width="110" height="70" rx="5"/>
+          <text class="f-name f-small" x="615" y="248" text-anchor="middle">Break record</text>
+          <text class="f-sub" x="615" y="269" text-anchor="middle">what was seen</text>
+        </g>
+        <g class="f-node" data-m="hibbert">
+          <rect x="740" y="82" width="180" height="70" rx="5"/>
+          <text class="f-name" x="830" y="113" text-anchor="middle">Hibbert</text>
+          <text class="f-sub" x="830" y="135" text-anchor="middle">names the cause</text>
+        </g>
+        <g class="f-node" data-m="remedy">
+          <rect x="740" y="222" width="180" height="70" rx="5"/>
+          <text class="f-name" x="830" y="253" text-anchor="middle">Your remedy</text>
+          <text class="f-sub" x="830" y="275" text-anchor="middle">runs only if configured</text>
+        </g>
+        <g class="f-node" data-m="logs">
+          <rect x="300" y="384" width="150" height="60" rx="5"/>
+          <text class="f-name f-small" x="375" y="410" text-anchor="middle">Loop logs</text>
+          <text class="f-sub" x="375" y="430" text-anchor="middle">one event per turn</text>
+        </g>
+        <g class="f-node" data-m="frink">
+          <rect x="540" y="384" width="160" height="60" rx="5"/>
+          <text class="f-name" x="620" y="410" text-anchor="middle">Frink</text>
+          <text class="f-sub" x="620" y="430" text-anchor="middle">replays a rule</text>
+        </g>
+        <g class="f-node" data-m="result">
+          <rect x="770" y="384" width="156" height="60" rx="5"/>
+          <text class="f-name f-small" x="848" y="410" text-anchor="middle">Both sides</text>
+          <text class="f-sub" x="848" y="430" text-anchor="middle">stopped early, cut off</text>
+        </g>
+
+        <circle class="f-token" r="8" cx="0" cy="0"/>
+      </svg>
+
+      <svg class="f-tall" viewBox="0 0 392 712" role="img" aria-labelledby="ft-t ft-d">
+        <title id="ft-t">One stuck loop, from the first iteration to the resume</title>
+        <desc id="ft-d">The agent works an iteration. Burns books its tokens and cost. The check runs and the working tree is hashed. Wiggum compares the result with earlier turns and either lets the loop go on or ends it and writes a break record. Hibbert reads the record and names a cause. The operator's remedy runs and the loop resumes. Wiggum logs every iteration; Frink replays such logs offline and reports stuck loops stopped early and passing loops cut off. The steps are listed as text below the diagram.</desc>
+        <defs>
+          <marker id="fa2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="f-head" d="M0 0 10 5 0 10z"/></marker>
+        </defs>
+
+        <text class="f-glabel" x="26" y="20">The loop</text>
+        <text class="f-glabel" x="200" y="20">Beside the loop</text>
+        <text class="f-glabel" x="26" y="296">After</text>
+        <text class="f-glabel" x="26" y="314">the break</text>
+        <path class="f-rule" d="M26 474 H344"/>
+        <text class="f-glabel" x="26" y="493">Offline, on recorded loops</text>
+
+        <path class="f-edge" data-m="e-resume" marker-end="url(#fa2)" d="M26 418 H8 V64 H24"/>
+        <text class="f-elabel" transform="translate(25 250) rotate(-90)" text-anchor="middle">resume</text>
+        <path class="f-edge" data-m="e-work" marker-end="url(#fa2)" d="M98 96 V148"/>
+        <path class="f-edge" data-m="e-usage" marker-end="url(#fa2)" d="M170 64 H198"/>
+        <path class="f-edge" data-m="e-check" marker-end="url(#fa2)" d="M170 192 H198"/>
+        <path class="f-edge" data-m="e-go" marker-end="url(#fa2)" d="M236 150 C236 120 152 132 152 99"/>
+        <text class="f-elabel" x="250" y="130">go on</text>
+        <path class="f-edge" data-m="e-break" marker-end="url(#fa2)" d="M272 214 V266"/>
+        <text class="f-elabel" x="281" y="245">break</text>
+        <path class="f-edge" data-m="e-read" marker-end="url(#fa2)" d="M272 332 V384"/>
+        <path class="f-edge" data-m="e-cause" marker-end="url(#fa2)" d="M200 418 H172"/>
+        <path class="f-edge f-dash" data-m="e-log" marker-end="url(#fa2)" d="M344 170 H364 V544 H346"/>
+        <text class="f-elabel" transform="translate(384 357) rotate(-90)" text-anchor="middle">logs every iteration</text>
+        <path class="f-edge" data-m="e-replay" marker-end="url(#fa2)" d="M200 544 H172"/>
+        <path class="f-edge" data-m="e-result" marker-end="url(#fa2)" d="M98 576 V628"/>
+
+        <g class="f-node" data-m="agent">
+          <rect x="26" y="32" width="144" height="64" rx="5"/>
+          <text class="f-name" x="98" y="60" text-anchor="middle">Agent</text>
+          <text class="f-sub" x="98" y="81" text-anchor="middle">works one iteration</text>
+        </g>
+        <g class="f-node" data-m="burns">
+          <rect x="200" y="32" width="144" height="64" rx="5"/>
+          <text class="f-name" x="272" y="60" text-anchor="middle">Burns</text>
+          <text class="f-sub" x="272" y="81" text-anchor="middle">rounds, tokens, cost</text>
+        </g>
+        <g class="f-node" data-m="check">
+          <rect x="26" y="150" width="144" height="64" rx="5"/>
+          <text class="f-name" x="98" y="178" text-anchor="middle">Check</text>
+          <text class="f-sub" x="98" y="199" text-anchor="middle">command, tree hash</text>
+        </g>
+        <g class="f-node f-wiggum" data-m="wiggum">
+          <rect x="200" y="150" width="144" height="64" rx="5"/>
+          <text class="f-name" x="272" y="178" text-anchor="middle">Wiggum</text>
+          <text class="f-sub" x="272" y="199" text-anchor="middle">two rules, no model</text>
+        </g>
+        <g class="f-node" data-m="record">
+          <rect x="200" y="268" width="144" height="64" rx="5"/>
+          <text class="f-name f-small" x="272" y="296" text-anchor="middle">Break record</text>
+          <text class="f-sub" x="272" y="317" text-anchor="middle">what was seen</text>
+        </g>
+        <g class="f-node" data-m="hibbert">
+          <rect x="200" y="386" width="144" height="64" rx="5"/>
+          <text class="f-name" x="272" y="414" text-anchor="middle">Hibbert</text>
+          <text class="f-sub" x="272" y="435" text-anchor="middle">names the cause</text>
+        </g>
+        <g class="f-node" data-m="remedy">
+          <rect x="26" y="386" width="144" height="64" rx="5"/>
+          <text class="f-name f-small" x="98" y="414" text-anchor="middle">Your remedy</text>
+          <text class="f-sub" x="98" y="435" text-anchor="middle">only if configured</text>
+        </g>
+        <g class="f-node" data-m="logs">
+          <rect x="200" y="512" width="144" height="64" rx="5"/>
+          <text class="f-name f-small" x="272" y="540" text-anchor="middle">Loop logs</text>
+          <text class="f-sub" x="272" y="561" text-anchor="middle">one event per turn</text>
+        </g>
+        <g class="f-node" data-m="frink">
+          <rect x="26" y="512" width="144" height="64" rx="5"/>
+          <text class="f-name" x="98" y="540" text-anchor="middle">Frink</text>
+          <text class="f-sub" x="98" y="561" text-anchor="middle">replays a rule</text>
+        </g>
+        <g class="f-node" data-m="result">
+          <rect x="26" y="630" width="144" height="64" rx="5"/>
+          <text class="f-name f-small" x="98" y="658" text-anchor="middle">Both sides</text>
+          <text class="f-sub" x="98" y="679" text-anchor="middle">stopped early, cut off</text>
+        </g>
+
+        <circle class="f-token" r="8" cx="0" cy="0"/>
+      </svg>
+
+      <div class="f-tape">
+        <p class="f-tape-title">What Wiggum sees after each iteration, and what Burns books for it</p>
+        <ol class="f-cells">
+          <li class="f-cell" data-tokens="4100" data-cents="3"><b>Iteration 1</b><span>tree a3f1</span><span class="f-fail">check fails</span><span class="f-cost">4,100 tokens, $0.03</span></li>
+          <li class="f-cell" data-tokens="5600" data-cents="4"><b>Iteration 2</b><span>tree 9c0e</span><span class="f-fail">check fails</span><span class="f-cost">5,600 tokens, $0.04</span></li>
+          <li class="f-cell" data-tokens="2300" data-cents="2"><b>Iteration 3</b><span>tree 9c0e</span><span class="f-fail">check fails</span><span class="f-cost">2,300 tokens, $0.02</span></li>
+          <li class="f-cell" data-tokens="2200" data-cents="2"><b>Iteration 4</b><span>tree 9c0e</span><span class="f-fail">check fails</span><span class="f-cost">2,200 tokens, $0.02</span></li>
+          <li class="f-cell" data-tokens="4900" data-cents="4"><b>Iteration 5</b><span>tree d41b</span><span class="f-ok">check passes</span><span class="f-cost">4,900 tokens, $0.04</span></li>
+        </ol>
+        <p class="f-total">Burns' account of the loop: <span id="flow-total">5 iterations, 19,100 tokens, $0.15</span></p>
+      </div>
+
+      <div class="f-now">
+        <div class="f-caption">
+          <p class="f-stepno" id="flow-stepno"></p>
+          <p class="f-cap" id="flow-cap"></p>
+        </div>
+        <div class="f-controls">
+          <button type="button" class="f-btn f-primary" id="flow-play">Play</button>
+          <button type="button" class="f-btn" id="flow-prev">Back</button>
+          <button type="button" class="f-btn" id="flow-next">Next</button>
+          <span class="f-dots" id="flow-dots" aria-hidden="true"></span>
+        </div>
+      </div>
+
+      <details class="f-text" id="flow-text" open>
+        <summary>All steps as text</summary>
+        <ol id="flow-steps">
+          <li data-at="agent" data-on="agent" data-cells="0" data-costs="0">The agent works one iteration on the task.</li>
+          <li data-at="check" data-on="check e-work" data-cells="1" data-costs="0">After the iteration your check command runs and the working tree is hashed. The check fails.</li>
+          <li data-at="wiggum" data-on="wiggum e-check" data-cells="1" data-costs="0">Wiggum compares this with the turns before. There is nothing to compare yet.</li>
+          <li data-at="burns" data-on="burns e-usage" data-cells="1" data-costs="1">Burns books what the iteration used, tokens and cost, and adds it to the account of the loop. It ends no loop.</li>
+          <li data-at="agent" data-on="agent e-go" data-cells="2" data-costs="2">The loop goes on. In iteration 2 the agent changes files: the tree hash is new, so that is progress.</li>
+          <li data-at="check" data-on="check e-work" data-cells="4" data-costs="4" data-same="3 4">Iterations 3 and 4 change nothing. Same tree, same failing check, twice in a row. Burns' account shows that both still used tokens.</li>
+          <li data-at="wiggum" data-warn="wiggum e-check" data-cells="4" data-costs="4" data-same="3 4">Wiggum ends the loop with wiggum:no_progress. It calls no model to decide this.</li>
+          <li data-at="record" data-warn="e-break" data-on="record" data-cells="4" data-costs="4" data-same="3 4">Wiggum writes a break record: which rule fired, the tree hashes, the check output. Its job ends here.</li>
+          <li data-at="hibbert" data-on="hibbert e-read" data-cells="4" data-costs="4" data-same="3 4">Hibbert reads the record and names a cause, for example a missing secret. If the evidence is thin it says unknown.</li>
+          <li data-at="remedy" data-on="remedy e-cause" data-cells="4" data-costs="4" data-same="3 4">The remedy you configured for that cause runs. Without a configured remedy nothing runs.</li>
+          <li data-at="agent" data-good="agent e-resume" data-cells="5" data-costs="5" data-same="3 4" data-pass="5">The loop resumes. In iteration 5 the check passes and the loop is done.</li>
+          <li data-at="burns" data-on="burns e-usage" data-cells="5" data-costs="5" data-same="3 4" data-pass="5">Burns closes the account: rounds, tokens, cost, how the loop ended, and whether it stayed within the budget you set. A loop driver or a supervisor can act on that verdict; Burns itself stops nothing.</li>
+          <li data-at="logs" data-on="logs e-log" data-cells="5" data-costs="5" data-same="3 4" data-pass="5">All along, Wiggum logged every iteration of this loop: tree hash, check result, verdict.</li>
+          <li data-at="frink" data-on="frink e-replay" data-cells="5" data-costs="5" data-same="3 4" data-pass="5">Frink replays recorded loops against a stop rule, offline. It never touches a running loop.</li>
+          <li data-at="result" data-on="result e-result" data-cells="5" data-costs="5" data-same="3 4" data-pass="5">Frink reports both sides: stuck loops stopped early, and passing loops the rule would have cut off. That is how you judge a rule before switching it on.</li>
+        </ol>
+      </details>
+      <figcaption>An illustration of the mechanism, not a recorded run. The hashes, token counts and costs are made up. The example uses the rule <code>wiggum:no_progress</code>.</figcaption>
+    </figure>
+
+    <h3>Related tools</h3>
+    <p>The four are separate programs with separate repositories. What connects them is two files that Wiggum writes: the loop log, one event per iteration, and the break record.</p>
+    <dl class="grid">
+      <dt><a href="https://github.com/XORwell/wiggum-break">Wiggum</a></dt><dd>Watches a loop and ends it when it makes no progress. Writes the loop log and the break record. This project.</dd>
+      <dt><a href="https://github.com/XORwell/hibbert">Hibbert</a></dt><dd>Reads the break record of a stopped loop, names the cause of the stall from a fixed list, and can run the command you wrote down for that cause. It may answer that the cause is unknown.</dd>
+      <dt><a href="https://github.com/XORwell/burns">Burns</a></dt><dd>Keeps the accounts of a loop: rounds, tokens, cost and time, per iteration and per loop. Exports them as OpenTelemetry and says whether the loop is within the limits you set. It ends no loop; it prints a verdict that a loop driver or a supervisor can act on.</dd>
+      <dt><a href="https://github.com/XORwell/frink">Frink</a></dt><dd>Replays stop rules on recorded loops, offline, and counts both sides: stuck loops stopped early and passing loops cut off. It takes any rule, not only Wiggum's.</dd>
+    </dl>
+  </div>
+</section>
+
 <section id="install" aria-labelledby="h-install">
   <h2 id="h-install">Install and use</h2>
   <div class="body">
@@ -309,17 +549,18 @@ done</code></pre>
 <section id="measured" aria-labelledby="h-measured">
   <h2 id="h-measured">What the measurements showed</h2>
   <div class="body">
-    <p class="big">The rules were tried on real headless agent sessions before release: 351 recorded loops on small coding tasks, some built to finish and some built so that they cannot. For the rounds quoted here, the predictions were written down before the runs.</p>
+    <p class="big">The rules were tried on real headless agent sessions: recorded loops on small coding tasks, some built to finish and some built so that they cannot. For the rounds quoted here, the predictions were written down before the runs.</p>
+    <p>The <a href="https://github.com/XORwell/wiggum-break/blob/main/paper/wiggum-break.pdf">report</a> has all rounds, the method and the limits. <a href="https://github.com/XORwell/wiggum-break/blob/main/RESULTS.md"><code>RESULTS.md</code></a> is its long form, and the recorded loops are in <a href="https://github.com/XORwell/wiggum-break/tree/main/data"><code>data/</code></a> of the repository. What follows is a selection.</p>
     <ul class="nots">
       <li><b>It stops most stuck loops and few good ones.</b>In round 2 (Claude Haiku, Sonnet and Opus 5.5), the rules stopped 17 of 19 stuck loops and cut off 3 of 33 that would have passed. All three were on the one kind of check predicted for it, whose output does not show progress. Fixed iteration caps of 2 to 4 cut off 18 to 21 of the 33.</li>
-      <li><b>It does not depend on the agent.</b>The same rules on plain loops with OpenAI's Codex CLI stopped 14 of 15 stuck runs and cut off 3 of 24 passing ones, again all on the predicted kind of check.</li>
+      <li><b>It also held with an agent from another vendor.</b>The same rules on plain loops with OpenAI's Codex CLI stopped 14 of 15 stuck runs and cut off 3 of 24 passing ones, again all on the predicted kind of check.</li>
       <li><b>A break saves money and time.</b>Stuck tasks cost 15% (Haiku), 21% (Sonnet) and 37% (Opus) less with wiggum-break than without, and took 23% to 46% less time, at iteration limits of 8 and 12.</li>
-      <li><b>A stuck loop mostly idles.</b>In the 39 stuck runs of round 2, 80% of the iterations came after the last change to the working tree. The causes were outside the agent's reach: no network, a missing secret, a missing dependency, tests that contradict each other, a question nobody answers.</li>
+      <li><b>A stuck loop mostly idles.</b>In the 39 stuck runs of rounds 1 and 2, 80% of the iterations came after the last change to the working tree. The causes were outside the agent's reach: no network, a missing secret, a missing dependency, tests that contradict each other, a question nobody answers.</li>
       <li><b>A handover beats a stop.</b>In 9 of 9 handover runs the last message names the cause of the stall and the decision that is missing. After a plain stop it does in 3 of 6.</li>
       <li><b>It found a bug in ralph-loop.</b>The plugin ended a loop on a promise tag the model only quoted while refusing to give it. On the unmodified plugin, 10 of 21 runs that never passed their check ended this way. Replaying 230 recorded iterations gives 38 false completions; a one-line fix gives 0 and keeps all 25 genuine ones. It is <a href="https://github.com/anthropics/claude-plugins-official/pull/5605#issuecomment-7274293432">reported upstream</a>.</li>
       <li><b>It found its own limits.</b>One model flipped a value back and forth on a contradiction, and the default rules did not stop that. One loop ran 7 iterations past a passing check because the model wrote the promise without its tag.</li>
     </ul>
-    <p class="note">These are small tasks and one person's study. The run data and the write-up are not published yet, so treat the numbers as a report, not as something you can check today. What you can check is your own loops: shadow mode and <code>wiggum replay</code> give the same counts for them.</p>
+    <p class="note">These are small tasks and one person's study. The report, the recorded loops and the scripts that compute the numbers are in the <a href="https://github.com/XORwell/wiggum-break">repository</a>, so the counts can be recomputed from the published data; the model runs themselves cannot be repeated exactly. The report also covers what this list leaves out, among it the same loops under stop rules that other tools ship, and a later confirmation round. For your own loops, shadow mode and <code>wiggum replay</code> give the same kind of counts.</p>
   </div>
 </section>
 
@@ -329,7 +570,7 @@ done</code></pre>
     <p class="big">A stop rule can be wrong in both directions. It can end a loop that would have got there, and it can miss one that is stuck. That is why shadow mode and <code>wiggum replay</code> exist: try the rules on your own loops before you rely on them.</p>
     <ul class="nots">
       <li><b>It does not judge the work.</b>Your check is the only definition of done. If the check is wrong, so is every decision built on it.</li>
-      <li><b>It does not fix what the loop is stuck on.</b>It stops the loop and records the state. Finding and removing the cause is left to you.</li>
+      <li><b>It does not fix what the loop is stuck on.</b>It stops the loop and records the state. Finding and removing the cause is left to you, or to a tool that reads the break record, such as <a href="#together">Hibbert</a>.</li>
       <li><b>It is only as good as the check's output.</b>A check that prints one word such as <code>FAILED</code> makes real progress look like the same failure. A check that prints nothing when it fails, prints something different on every run, or writes into the working tree gives the rules nothing to compare, and they never fire. The hooks cannot notice this; <code>wiggum doctor</code> can.</li>
       <li><b>It does not catch a loop that alternates.</b>A loop that flips between two states (A, B, A, B) changes something every turn, so the two default rules stay quiet. The optional <code>cycle</code> and <code>output_cycle</code> rules are aimed at this.</li>
       <li><b>It is not a security boundary.</b>The check and the protected paths are settings in <code>.claude/wiggum.json</code>, a file the agent can write. Nothing defends against an agent that edits the configuration or the log.</li>
@@ -345,6 +586,7 @@ done</code></pre>
   <h2 id="h-licence">Licence and affiliation</h2>
   <div class="body">
     <p>wiggum-break is open source under the MIT licence. The licence text is in the <code>LICENSE</code> file of the <a href="https://github.com/XORwell/wiggum-break">repository</a>.</p>
+    <p>The report and the recorded loops of the study are under CC BY 4.0. The task files built from Exercism exercises and the vendored copies of other projects keep their own licences. <a href="https://github.com/XORwell/wiggum-break/blob/main/LICENSES.md"><code>LICENSES.md</code></a> says which file is under which.</p>
     <p>It is an independent project. It is not affiliated with, endorsed by or supported by Anthropic. <code>ralph-loop</code> is Anthropic's plugin for Claude Code; wiggum-break runs next to it and does not modify it. Claude and Claude Code are products of Anthropic.</p>
   </div>
 </section>
@@ -353,7 +595,8 @@ done</code></pre>
 
 <footer>
   <p class="links"><a href="https://github.com/XORwell/wiggum-break">Source</a><!--LEGAL-LINKS--></p>
-  <p>This site sets no cookies, loads nothing from other servers and uses no analytics.</p>
+  <p>This site sets no cookies, loads nothing from other servers and uses no analytics. Its one script steps through the diagram of the tools and stores nothing.</p>
 </footer>
+<script src="flow.js" defer></script>
 </body>
 </html>

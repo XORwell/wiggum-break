@@ -1,0 +1,15 @@
+# The team's own causes, on top of the bundled ones (`archeflow break
+# causes`). A cause says why a loop was stopped and who has to act. This one
+# belongs to a stop rule: when `team:tests_edited` stopped the loop, the
+# cause is known without reading the agent's message.
+kind: break_causes
+version: 1
+causes:
+  - id: tests_edited
+    description: The agent changed the tests instead of the code.
+    level: mindset
+    action: corrective_prompt
+    needs: Restore the tests and make the code pass them.
+    signs:
+      rule: { of: guard, pattern: '^team:tests_edited$' }
+    when: rule >= 1

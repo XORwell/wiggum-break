@@ -1,0 +1,67 @@
+% The counts in this section (25 tasks, 27 tests, the iterations of the
+% scripted loops) are asserted by integrations/inspect/run-tests.sh. No model
+% was called for it; it reports no measured result.
+\section{The task set on Inspect AI}
+\label{sec:inspect}
+
+The loops of this report were run with scripts of our own. To let others run
+the same evaluation with a tool they already have, the task set was ported to
+Inspect~AI, the evaluation framework of the UK AI Security
+Institute.\footnote{\url{https://inspect.aisi.org.uk}; built against
+\code{inspect-ai}~0.3.297. The port is in \code{integrations/inspect/}.}
+
+\paragraph{What was ported.} The 25 tasks of four task sets (pilot,
+confirmation, outside and remedy; not those of the later confirmation round
+of Section~\ref{sec:confirm2}) are read in
+place: a sample is one task, its repository is copied into the sample's
+working directory and its check command stays the one of the study. The
+solver is a plain Ralph loop as in Section~\ref{sec:round3}: up to a cap, a
+fresh agent session per iteration on the same prompt, and after each session
+\code{wiggum step}, which runs the check, hashes the working tree, applies the
+frozen rules and writes the event log. The rules are therefore not
+implemented a second time; the binary that the other loops use decides. The
+default is shadow mode, in which a break is recorded and the loop goes on to
+the cap; enforce mode is an option. The event log of every loop is kept in
+the sample and can be written out in the format of the plugin, so that
+\code{wiggum replay} reads loops recorded by Inspect as it reads the loops of
+this report.
+
+\paragraph{Scores.} One scorer runs the check once more at the end. The
+other reports the two measures of Section~\ref{sec:method} for each loop: the
+iteration after which the rules would have stopped it, the iterations this
+would have saved when the check never passed, and whether the stop comes
+before a check that later passed. Its sums over all loops carry the names the
+replay prints, and a stop is judged by the same three cases.
+
+\paragraph{What was checked.} No model was called. The pipeline was run on
+Inspect's mock model with scripted answers and tool calls, on tasks of the
+study. For a model that never changes anything the rules break after
+iteration~2 (\code{wiggum:no\_progress}). For a model that writes a different
+note in every iteration while the check fails in the same way they break
+after iteration~3 (\code{wiggum:same\_failure}). A model that writes the fix
+in the first iteration passes without a break. A model that idles and writes the
+fix in iteration~4 is counted as cut off, and in enforce mode the idle loop
+ends after iteration~2. For every iteration of these loops the verdict given
+while the loop ran, the replay of the exported log and \code{eval.jq} on the
+log up to that iteration agree (27 tests). This shows that the port
+reproduces the verdicts of the rules on scripted loops, and nothing more: it
+is not a measurement of any model, and the counts of this report were not
+obtained with it.
+
+\paragraph{Limits.} A run on Inspect is not a rerun of the study. In rounds
+1 and 2 the loop was the \code{ralph-loop} plugin inside one Claude Code
+session, with a context that carries over and a completion promise as the
+exit; here every iteration starts with an empty context, there is no promise,
+and the loop ends when the check passes. The defects of the plugin
+(Sections~\ref{sec:promise} and~\ref{sec:silent}) can neither occur nor be
+measured. The plain loops of round~3 are closer, but their agents were the
+command line tools of the model vendors with their own prompts, tools and
+sandboxes, while the agent of the port
+has a short prompt and three tools (read a file, write a file, run one of the
+commands the study allowed). Numbers from the port may be set beside those
+of this report only with that difference named. The working directory is a
+temporary directory of the host without isolation, as in the study; a
+container sandbox is not built, because a check compares the working copy
+with the task files of the checkout. The remedy experiment
+(Section~\ref{sec:remedy}) is not ported; its tasks are available in their
+state before any remedy.

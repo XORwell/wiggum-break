@@ -354,6 +354,56 @@ fn output_cycle_streak(events: &[Value]) -> Result<i64> {
     Ok(n)
 }
 
+/// Failing iterations in a row at the end whose state is the state of an
+/// earlier iteration of the loop. The state of an iteration is the hash of
+/// the working tree after it and the result of its check (failed, and the
+/// hash of the output). The baseline before the first iteration is not a
+/// state, since no agent acted before it; so only `check.result` events are
+/// read, not `check.initial`. An iteration without a number, without a tree
+/// hash or without an output hash has no state and is never a repeat, and a
+/// passing check neither repeats nor is repeated.
+///
+/// With `turns` 1 this is the looping action of DeLoop (arXiv 2610.19376,
+/// Section 3.1) read as a stop rule on the evidence Wiggum records: stop at
+/// the first iteration that leaves tree and check where an earlier iteration
+/// left them. `cycle` differs in counting the baseline as a state.
+///
+/// Not in `eval.jq`: the rule exists in the binary only.
+fn first_repeat_streak(events: &[Value]) -> Result<i64> {
+    let mut ws: std::collections::HashMap<String, &Value> = std::collections::HashMap::new();
+    for e in of_type(events, &["workspace.state"])? {
+        let it = data(e, "iteration")?;
+        if !it.is_null() {
+            ws.insert(tostring(it), data(e, "hash")?);
+        }
+    }
+    // (tree hash, output hash) of an iteration with a failing check and both
+    // hashes; None for every other iteration.
+    let mut states: Vec<Option<(&Value, &Value)>> = Vec::new();
+    for e in of_type(events, &["check.result"])? {
+        let it = data(e, "iteration")?;
+        let out = data(e, "output_hash")?;
+        let tree = ws.get(&tostring(it)).copied().unwrap_or(&Value::Null);
+        let complete = !passed(e)? && !it.is_null() && !tree.is_null() && !out.is_null();
+        states.push(complete.then_some((tree, out)));
+    }
+    let mut n = 0;
+    for k in (0..states.len()).rev() {
+        let repeats = states[k].is_some_and(|(tree, out)| {
+            states[..k]
+                .iter()
+                .flatten()
+                .any(|(t, o)| eq(t, tree) && eq(o, out))
+        });
+        if repeats {
+            n += 1;
+        } else {
+            break;
+        }
+    }
+    Ok(n)
+}
+
 // --- Verdict -----------------------------------------------------------------
 
 fn finding(guard: &str, message: String) -> Value {
@@ -378,6 +428,7 @@ pub fn evaluate(events: &[Value], p: &Params) -> Result<Value> {
     let r_no_count_gain = index(rules, "no_count_gain")?;
     let r_cycle = index(rules, "cycle")?;
     let r_output_cycle = index(rules, "output_cycle")?;
+    let r_first_repeat = index(rules, "first_repeat")?;
 
     let iterations = of_type(events, &["loop.iteration"])?.len() as i64;
     let uws = unchanged_workspace_streak(events)?;
@@ -415,6 +466,12 @@ pub fn evaluate(events: &[Value], p: &Params) -> Result<Value> {
         s.insert(
             "output_cycle_streak".into(),
             output_cycle_streak(events)?.into(),
+        );
+    }
+    if truthy(r_first_repeat) {
+        s.insert(
+            "first_repeat_streak".into(),
+            first_repeat_streak(events)?.into(),
         );
     }
     let sig = |k: &str| s.get(k).cloned().unwrap_or(Value::Null);
@@ -473,6 +530,14 @@ pub fn evaluate(events: &[Value], p: &Params) -> Result<Value> {
             "wiggum:output_cycle",
             format!(
                 "The check output went back to an earlier failure {n} times in a row: the loop goes back and forth"
+            ),
+        ));
+    }
+    if let Some(n) = optional_fires(r_first_repeat, !last_passed, &sig("first_repeat_streak"))? {
+        fired.push(finding(
+            "wiggum:first_repeat",
+            format!(
+                "The working tree and the check output are those of an earlier iteration ({n} in a row): the loop repeats a state"
             ),
         ));
     }
@@ -648,6 +713,106 @@ mod tests {
         let v = evaluate(&checks(&["X", "A", "B", "A", "B"]), &Params::default()).unwrap();
         assert_eq!(v["break"], false);
         assert!(v["signals"].get("output_cycle_streak").is_none());
+    }
+
+    /// A loop from (tree, output) per iteration after a baseline ("T0",
+    /// "base"); the output "pass" is a passing check, "-" a missing hash.
+    fn iterations(states: &[(&str, &str)]) -> Vec<Value> {
+        let h = |x: &str| if x == "-" { Value::Null } else { json!(x) };
+        let mut e = vec![
+            ev(
+                "check.initial",
+                json!({"iteration": 0, "passed": false, "output_hash": "base"}),
+            ),
+            ev("workspace.state", json!({"iteration": 0, "hash": "T0"})),
+        ];
+        for (i, (tree, out)) in states.iter().enumerate() {
+            let it = i as i64 + 1;
+            e.push(ev(
+                "workspace.state",
+                json!({"iteration": it, "hash": h(tree)}),
+            ));
+            e.push(ev(
+                "check.result",
+                json!({"iteration": it, "passed": *out == "pass", "output_hash": h(out)}),
+            ));
+        }
+        e
+    }
+
+    fn first_repeat(states: &[(&str, &str)]) -> (i64, Value) {
+        let never = json!(1_000_000_000);
+        let p = Params {
+            idle: never.clone(),
+            same: never,
+            rules: json!({"first_repeat": {"turns": 1}}),
+        };
+        let v = evaluate(&iterations(states), &p).unwrap();
+        (
+            v["signals"]["first_repeat_streak"].as_i64().unwrap(),
+            v["guard"].clone(),
+        )
+    }
+
+    #[test]
+    fn first_repeat_fires_on_the_first_repeated_state() {
+        let fired = json!("wiggum:first_repeat");
+        // nothing changes from iteration 1 to 2
+        assert_eq!(first_repeat(&[("A", "x"), ("A", "x")]), (1, fired.clone()));
+        // the repeat need not be the iteration before
+        assert_eq!(
+            first_repeat(&[("A", "x"), ("B", "y"), ("C", "z"), ("A", "x")]),
+            (1, fired.clone())
+        );
+        assert_eq!(
+            first_repeat(&[("A", "x"), ("B", "y"), ("A", "x"), ("B", "y")]),
+            (2, fired)
+        );
+    }
+
+    #[test]
+    fn first_repeat_leaves_other_loops_alone() {
+        // the baseline is not a state: iteration 1 may leave everything as it was
+        assert_eq!(first_repeat(&[("T0", "base")]), (0, Value::Null));
+        // the same tree with a new output, and the same output on a new tree
+        assert_eq!(first_repeat(&[("A", "x"), ("A", "y")]), (0, Value::Null));
+        assert_eq!(first_repeat(&[("A", "x"), ("B", "x")]), (0, Value::Null));
+        // a new state after a repeat ends the streak
+        assert_eq!(
+            first_repeat(&[("A", "x"), ("A", "x"), ("B", "y")]),
+            (0, Value::Null)
+        );
+        // a passing check neither repeats nor is repeated
+        assert_eq!(
+            first_repeat(&[("A", "pass"), ("A", "pass")]),
+            (0, Value::Null)
+        );
+        // without a tree hash or an output hash there is no state
+        assert_eq!(first_repeat(&[("-", "x"), ("-", "x")]), (0, Value::Null));
+        assert_eq!(first_repeat(&[("A", "-"), ("A", "-")]), (0, Value::Null));
+        // off unless named: no signal, and the frozen rules decide alone
+        let e = iterations(&[("A", "x"), ("B", "y"), ("A", "x")]);
+        let v = evaluate(&e, &Params::default()).unwrap();
+        assert_eq!(v["break"], false);
+        assert!(v["signals"].get("first_repeat_streak").is_none());
+    }
+
+    #[test]
+    fn first_repeat_needs_numbered_iterations() {
+        // without numbers a tree cannot be paired with its check
+        let mut e = iterations(&[("A", "x"), ("B", "x"), ("C", "x")]);
+        for x in &mut e {
+            x["data"].as_object_mut().unwrap().remove("iteration");
+        }
+        let p = Params {
+            idle: json!(9),
+            same: json!(9),
+            rules: json!({"first_repeat": {"turns": 1}}),
+        };
+        assert_eq!(
+            evaluate(&e, &p).unwrap()["signals"]["first_repeat_streak"],
+            0
+        );
     }
 
     #[test]
